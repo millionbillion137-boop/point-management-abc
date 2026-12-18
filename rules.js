@@ -340,7 +340,7 @@
         const above = arr.filter(p => (label === '勝ち抜け' ? p.pts > border : p.pts < border));
         const tied = arr.filter(p => p.pts === border).sort(bySeed);
         above.forEach(fn);
-        notes.push(`${label}${n - above.length}枠をプレーオフ: ${tied.map(p => p.name).join('・')}`);
+        notes.push(`${label}${n - above.length}枠をプレーオフ: ${tied.map(p => p.call).join('・')}`);
         g.playoff.push({ kind: label === '勝ち抜け' ? 'win' : 'lose', n: n - above.length, ids: tied.map(p => p.id) });
         return above.concat(tied);
       };
@@ -378,10 +378,10 @@
     setWin(g, p) {
       p.sets++;
       g.setDone = true;
-      g.msg = `${p.name} が第${g.set + 1}セット獲得`;
+      g.msg = `${p.call} が第${g.set + 1}セット獲得`;
       if (p.sets >= num(g.cfg.setsToWin, 3)) {
         win(g, p);
-        g.msg = `${p.name} 優勝`;
+        g.msg = `${p.call} 優勝`;
         g.over = true;
       }
     },
@@ -528,7 +528,7 @@
     (state.players || []).forEach((sp, i) => {
       // チーム戦（AQL）は1つの番号に名前を1人か2人。メッセージなどでは「名前・名前」とつなげて使う
       const names = [sp.name, rule.teams ? sp.name2 : ''].map(x => String(x || '').trim()).filter(Boolean);
-      const p = { id: sp.id, name: names.join('・'), names, seed: i, adv: rule.usesAdv ? num(sp.adv, 0) : 0, status: 'active', order: 0 };
+      const p = { id: sp.id, name: names.join('・'), call: names.join('・') || `${i + 1}番席`, names, seed: i, adv: rule.usesAdv ? num(sp.adv, 0) : 0, status: 'active', order: 0 };
       rule.init(p, cfg);
       g.players.push(p);
       g.byId[p.id] = p;

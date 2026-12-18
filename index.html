@@ -277,7 +277,7 @@
       rule: 'rentou',
       cfgs: {},          // 形式ごとの数値設定（形式を切り替えても残る）
       title: '',
-      players: ['A', 'B', 'C', 'D', 'E'].map((c, i) => ({ id: 'p' + (i + 1), name: 'プレイヤー' + c, adv: 0 })),
+      players: ['A', 'B', 'C', 'D', 'E'].map((c, i) => ({ id: 'p' + (i + 1), name: '', adv: 0 })),
       events: [],        // {t:'o'|'x', p} 正解・誤答 / {t:'thru'} / {t:'set'} / {t:'adj', p, f, d} / {t:'st', p, s}
       timer: { min: 0, endsAt: null, leftMs: null },
     });
@@ -390,7 +390,7 @@
           if (!left.length || done >= po.n) return '';
           const word = po.kind === 'win' ? '勝ち抜け' : '失格';
           return `<div class="playoff"><b>プレーオフ（${word} 残り${po.n - done}枠）</b>
-            ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.name)} を${word}に</button>`).join('')}</div>`;
+            ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
         $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : 'セット終了（勝ち抜け・失格を判定）';
@@ -599,7 +599,7 @@
       saveState();
     });
     $('addPlayerBtn').onclick = () => {
-      state.players.push({ id: newId(), name: 'プレイヤー' + (state.players.length + 1), adv: 0 });
+      state.players.push({ id: newId(), name: '', adv: 0 });
       saveState();
     };
     $('bulkApplyBtn').onclick = () => {
@@ -663,7 +663,7 @@
       const need = c.slots * 2;
       while (state.players.length < need) {
         const k = state.players.length;
-        state.players.push({ id: newId(), name: `${k < c.slots ? 'A' : 'B'}${(k % c.slots) + 1}番`, aff: '', adv: 0 });
+        state.players.push({ id: newId(), name: '', aff: '', adv: 0 });
       }
       if (state.players.length > need) state.players = state.players.slice(0, need);
     }
