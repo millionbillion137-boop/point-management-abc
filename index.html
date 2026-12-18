@@ -150,7 +150,10 @@
     #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
     #exitDisplayBtn:hover { opacity: .8; }
     /* ダークモード（管理画面・設定・ルーム入力。表示画面はもともと暗い配色） */
-    #themeBtn { font-size: 1.1rem; padding: .3em .6em; line-height: 1; }
+    .ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ic.fill { fill: currentColor; stroke: none; }
+    #themeBtn { padding: .45em .6em; line-height: 1; }
+    #themeBtn .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
     body.dark { background: #0f141c; color: #e5e7eb; color-scheme: dark; }
     body.dark button { background: #1c2330; border-color: #374151; }
     body.dark input, body.dark select, body.dark textarea { background: #111827; border-color: #374151; color: #e5e7eb; }
@@ -206,8 +209,8 @@
       <span>ルーム：<b id="roomLabel">----</b></span>
       <span id="syncStatus" class="muted">未接続（ローカル保存中）</span>
       <span style="margin-left:auto"></span>
-      <button id="themeBtn" title="ダークモード切り替え" aria-label="ダークモード切り替え">🌙</button>
-      <button id="settingsBtn">⚙ 設定</button>
+      <button id="themeBtn" title="ダークモード切り替え" aria-label="ダークモード切り替え"></button>
+      <button id="settingsBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> 設定</button>
       <button id="displayModeBtn">表示画面へ</button>
     </div>
 
@@ -215,9 +218,9 @@
       <div class="progress">
         <span class="now" id="nowLabel"></span>
         <button id="thruBtn">スルー</button>
-        <button id="startBtn" style="display:none">▶ セット開始</button>
+        <button id="startBtn" style="display:none"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
-        <button id="undoBtn">↶ 元に戻す</button>
+        <button id="undoBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> 元に戻す</button>
         <button id="resetBtn" class="danger">得点をリセット</button>
         <button id="resetAllBtn" class="danger">全リセット</button>
       </div>
@@ -238,7 +241,7 @@
   <div id="settingsView" class="settings">
     <div class="settings-inner">
       <div class="bar">
-        <b style="font-size:1.2rem">⚙ 設定</b>
+        <b style="font-size:1.2rem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> 設定</b>
         <span style="margin-left:auto"></span>
         <button id="settingsCloseBtn">閉じる</button>
       </div>
@@ -746,10 +749,12 @@
 
     // ================= ダークモード（この端末だけに保存。同期はしない） =================
     const THEME_KEY = 'scoreapp_theme';
+    const ICON_MOON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+    const ICON_SUN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
     function applyTheme(dark) {
       document.body.classList.toggle('dark', dark);
       const b = document.getElementById('themeBtn');
-      b.textContent = dark ? '☀️' : '🌙';
+      b.innerHTML = dark ? ICON_SUN : ICON_MOON;
       b.title = dark ? 'ライトモードにする' : 'ダークモードにする';
       b.setAttribute('aria-label', b.title);
     }
@@ -821,7 +826,7 @@
       const token = connectToken;
       currentRoom = room;
       roomLabel.textContent = room;
-      setStatus(quiet ? '⚠ 再接続中...' : '接続中...');
+      setStatus(quiet ? '⚠︎ 再接続中...' : '接続中...');
       fetchJson(SERVER_BASE + room + '?v=-1', {}, 5000).then(d => {
         if (token !== connectToken) return;
         if (!d || !d.ok) throw new Error('no server');
@@ -863,7 +868,7 @@
         pendingLocal = false;
         scheduleServerPost();            // 空のルーム → 自分の状態を置く
       }
-      setStatus(`🟢 同期中 (${room})`);
+      setStatus(`● 同期中 (${room})`);
       everConnected = true;
       hideOverlay();
       rememberRoom(room);
@@ -872,7 +877,7 @@
     function serverStatus(s, ok) {
       if (s.dead || s.ok === ok) return;
       s.ok = ok;
-      setStatus(ok ? `🟢 同期中 (${s.room})` : '⚠ サーバーに再接続中...');
+      setStatus(ok ? `● 同期中 (${s.room})` : '⚠︎ サーバーに再接続中...');
     }
     function scheduleServerPost() {
       const s = srv;
@@ -989,7 +994,7 @@
       teardown();
       if (everConnected && currentRoom) {
         // 一度つながっていたルームは諦めない。画面が見えている間は間隔をあけて繋ぎ直す。
-        setStatus('⚠ 再接続中...');
+        setStatus('⚠︎ 再接続中...');
         const room = currentRoom;
         retryTimer = setTimeout(() => {
           if (document.visibilityState === 'hidden') return;   // 戻ってきたときに resumeConnection が繋ぎ直す
@@ -998,7 +1003,7 @@
         }, 5000);
         return;
       }
-      setStatus('🔴 接続できません');
+      setStatus('× 接続できません');
       setOverlayMsg('接続できませんでした。ネットワークを変えて（テザリングなど）お試しください。', true);
       showOverlay(false);
     }
@@ -1024,7 +1029,7 @@
         if (!alive()) return;
         teardown();
         if (document.visibilityState === 'hidden' && everConnected) {
-          setStatus('⚠ 再接続中...');   // 裏にいる間は繋ぎ直さず、戻ったときに繋ぎ直す
+          setStatus('⚠︎ 再接続中...');   // 裏にいる間は繋ぎ直さず、戻ったときに繋ぎ直す
           return;
         }
         attemptCount += 1;
@@ -1033,7 +1038,7 @@
         retryTimer = setTimeout(() => startP2P(room), 1500 + Math.random() * 1000);
       }
       function updateHostStatus() {
-        if (alive() && isHost) setStatus(`🟢 ホスト (${room}) ・接続 ${connections.length}台`);
+        if (alive() && isHost) setStatus(`● ホスト (${room}) ・接続 ${connections.length}台`);
       }
       function startAsClient() {
         const cp = new Peer();
@@ -1048,7 +1053,7 @@
             if (!alive()) return;
             opened = true;
             clearTimeout(timeout);
-            onConnected(`🟢 同期中・直接 (${room})`);
+            onConnected(`● 同期中・直接 (${room})`);
             if (pendingLocal) { pendingLocal = false; c.send({ type: 'STATE', state }); }
             else c.send({ type: 'REQUEST_STATE' });
           });
@@ -1094,7 +1099,7 @@
       });
       p.on('error', err => {
         if (!alive()) return;
-        if (isHost) { setStatus('⚠ 通信エラー: ' + err.type); return; }
+        if (isHost) { setStatus('⚠︎ 通信エラー: ' + err.type); return; }
         if (err.type === 'unavailable-id') startAsClient();   // IDが使用中 = 相手がホスト
         else retry();
       });
