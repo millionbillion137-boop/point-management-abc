@@ -40,6 +40,7 @@
     .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
     .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
     .msg:empty { display: none; }
+    .rule-title { font-size: 1.25rem; width: 100%; }
     button.danger { color: #b91c1c; border-color: #fca5a5; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
@@ -91,7 +92,6 @@
     .d-col { height: 100%; display: flex; flex-direction: column; gap: 1.2cqh; }
     .d-plate { position: relative; flex: 0 0 68cqh; display: flex; flex-direction: column; align-items: stretch;
       background: linear-gradient(#323c55, #222a3d); border: max(2px, .5cqw) solid #4b5878; border-radius: 3cqw; overflow: hidden; }
-    .d-rank { text-align: center; font-weight: 800; font-size: min(5cqh, 15cqw); line-height: 1.3; background: rgba(0,0,0,.35); color: #cbd5e1; }
     .d-namebox { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 3cqw; padding: 2cqh 2cqw 1cqh; }
     /* 縦書きは1文字ずつ縦に積む（端末のフォントに左右されないように） */
     .d-name, .d-aff { display: flex; flex-direction: column; align-items: center; line-height: 1.02; }
@@ -146,6 +146,7 @@
   <!-- 得点管理画面 -->
   <div id="controlView">
     <div class="bar">
+      <b id="ruleTitle" class="rule-title"></b>
       <span>ルーム：<b id="roomLabel">----</b></span>
       <span id="syncStatus" class="muted">未接続（ローカル保存中）</span>
       <span style="margin-left:auto"></span>
@@ -157,6 +158,7 @@
       <div class="progress">
         <span class="now" id="nowLabel"></span>
         <button id="thruBtn">スルー</button>
+        <button id="startBtn" style="display:none">▶ セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
         <button id="undoBtn">↶ 元に戻す</button>
         <button id="resetBtn" class="danger">得点をリセット</button>
@@ -337,6 +339,7 @@
         }).join('');
 
         // 進行
+        $('ruleTitle').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
         $('nowLabel').textContent = g.over ? `${g.header}　（終了）` : g.header;
         $('msgLabel').textContent = g.msg || '';
         // ボーダー上の同点（プレーオフ）：結果をボタンで入れる
@@ -351,6 +354,9 @@
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
         $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : 'セット終了（勝ち抜け・失格を判定）';
         $('setBtn').disabled = g.over;
+        const timeRace = g.ruleKey === 'ninehundred';
+        $('startBtn').style.display = timeRace && !g.running && !g.over ? '' : 'none';
+        if (timeRace) $('setBtn').style.display = g.running ? '' : 'none';
         $('thruBtn').style.display = rule.hasSets && g.ruleKey === 'triple7' ? 'none' : '';
         $('undoBtn').disabled = !state.events.length;
         $('timerCtl').style.display = hasTimer() ? '' : 'none';
@@ -412,12 +418,11 @@
         const affLen = Math.max(vlen(aff), 5);
         const affSize = `min(20cqw, ${56 / affLen}cqh)`;
         const scoreText = p.status === 'win' ? (g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order))
-          : p.status === 'lose' ? '失格' : v.main;
+          : p.status === 'lose' ? '失格' : g.running ? '' : v.main;   // タイムレースのセット中は点数を隠す
         const st = String(scoreText);
         const scoreSize = !/^-?\d+$/.test(st) ? 'style="font-size:min(10cqh, 32cqw)"' : st.length >= 3 ? 'style="font-size:min(13cqh, 36cqw)"' : '';
         return `<div class="d-cell"><div class="d-col ${cls}">
           <div class="d-plate">
-            <div class="d-rank">${p.rank}位</div>
             <div class="d-namebox">
               <div class="d-name" style="font-size:${nameSize}">${vtext(p.name)}</div>
               ${aff ? `<div class="d-aff" style="font-size:${affSize}">${vtext(aff)}</div>` : ''}
@@ -458,7 +463,7 @@
       $('timerLabel').textContent = text || '--:--';
       $('timerStartBtn').textContent = state.timer.endsAt ? 'ストップ' : 'スタート';
       const d = $('dTimer');
-      d.textContent = text;
+      d.textContent = state.rule === 'ninehundred' ? '' : text;   // タイムレースは表示画面にタイマーを出さない
       d.classList.toggle('low', ms != null && ms <= 30000);
     }
     setInterval(renderTimer, 250);
@@ -530,6 +535,13 @@
     $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
     $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
+    // セット開始：表示画面の点数を隠し、タイマーも動かす
+    $('startBtn').onclick = () => {
+      const t = state.timer;
+      const left = timerLeft();
+      if (left && !t.endsAt) { t.endsAt = Date.now() + left; t.leftMs = null; }
+      addEvent({ t: 'start' });
+    };
     $('setBtn').onclick = () => {
       if (game.ruleKey === 'ninehundred' && !confirm(`第${game.set + 1}セットを終了して、勝ち抜け・失格を判定しますか？`)) return;
       // セットが変わるのでタイマーは初期値に戻す

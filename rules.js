@@ -247,7 +247,11 @@
     correct(g, p) { p.pts += num(nhSet(g).o, 1); },
     wrong(g, p) { p.pts -= Math.abs(num(nhSet(g).x, 1)); p.wrongs++; },
     check() {},
+    // タイムレース：セット開始〜セット終了の間だけ解答でき、その間は表示画面で点数を隠す
+    canAnswer: g => g.running,
+    startSet(g) { if (!g.over) { g.running = true; g.msg = ''; g.playoff = []; } },
     endSet(g) {
+      g.running = false;
       const s = nhSet(g);
       const list = active(g).sort(this.compare);
       const notes = [];
@@ -277,7 +281,7 @@
     header(g) {
       if (g.over) return `全${this.setCount(g)}セット終了`;
       const s = nhSet(g);
-      return `第${g.set + 1}セット　正解 +${s.o} / 誤答 −${Math.abs(s.x)}`;
+      return `第${g.set + 1}セット${g.running ? '' : '（開始前）'}　正解 +${s.o} / 誤答 −${Math.abs(s.x)}`;
     },
   };
 
@@ -355,7 +359,7 @@
     const rule = RULES[ruleKey];
     const cfg = config(ruleKey, state.cfgs && state.cfgs[ruleKey]);
     const g = {
-      rule, ruleKey, cfg, playoff: [], q: 1, set: 0, over: false, msg: '', chain: null, setDone: false,
+      rule, ruleKey, cfg, playoff: [], running: false, q: 1, set: 0, over: false, msg: '', chain: null, setDone: false,
       winCount: 0, loseCount: 0, players: [], byId: {},
     };
     (state.players || []).forEach((sp, i) => {
@@ -384,6 +388,9 @@
         case 'thru':
           if (g.over) return;
           endQuestion();
+          break;
+        case 'start':
+          if (rule.startSet) rule.startSet(g);
           break;
         case 'set':
           if (rule.endSet && !g.over) { rule.endSet(g); g.q = 1; }
