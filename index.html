@@ -40,6 +40,8 @@
     .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
     .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
     .msg:empty { display: none; }
+    button.danger { color: #b91c1c; border-color: #fca5a5; }
+    .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
     .timer-ctl .t { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; min-width: 4.2em; }
     .timer-ctl input { width: 4.5em; }
@@ -61,7 +63,6 @@
     .ox { width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
     .ox.o { color: #dc2626; border-color: #fca5a5; }
     .ox.x { color: #2563eb; border-color: #93c5fd; }
-    .gear { padding: .3em .6em; font-size: .85rem; }
     .settings { display: none; position: fixed; inset: 0; background: #eef0f4; overflow-y: auto; z-index: 50; }
     body.settings-open .settings { display: block; }
     .settings-inner { max-width: 860px; margin: 0 auto; padding: 12px 12px 60px; }
@@ -69,12 +70,6 @@
     .sp-row input.nm { flex: 1; min-width: 8em; }
     .sp-row input.adv { width: 4.5em; }
     .sp-row button { padding: .25em .6em; }
-    .p-adj { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d1d5db; gap: 8px 14px; flex-wrap: wrap; align-items: center; font-size: .9rem; }
-    .player.open .p-adj { display: flex; }
-    .p-adj .grp { display: flex; align-items: center; gap: 4px; }
-    .p-adj input.nm { width: 11em; }
-    .p-adj input.adv { width: 4em; }
-    .p-adj button { padding: .25em .6em; }
     .bulk { width: 100%; min-height: 6em; }
 
     /* ================= 表示画面 ================= */
@@ -152,9 +147,10 @@
         <button id="thruBtn">スルー</button>
         <button id="setBtn" style="display:none">セット終了</button>
         <button id="undoBtn">↶ 元に戻す</button>
-        <button id="resetBtn">最初から</button>
+        <button id="resetBtn" class="danger">得点・セットをリセット</button>
       </div>
       <div class="msg" id="msgLabel"></div>
+      <div id="playoffBox"></div>
       <div class="timer-ctl" id="timerCtl">
         <span class="muted">タイマー</span>
         <span class="t" id="timerLabel">--:--</span>
@@ -263,7 +259,6 @@
     // ================= 画面描画 =================
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const $ = id => document.getElementById(id);
-    const openAdj = new Set();   // ⚙ を開いているプレイヤー（端末ごと）
 
     function render() {
       game = QR.compute(state);
@@ -331,6 +326,15 @@
         // 進行
         $('nowLabel').textContent = g.over ? `${g.header}　（終了）` : g.header;
         $('msgLabel').textContent = g.msg || '';
+        // ボーダー上の同点（プレーオフ）：結果をボタンで入れる
+        $('playoffBox').innerHTML = (g.playoff || []).map(po => {
+          const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active');
+          const done = po.ids.length - left.length;
+          if (!left.length || done >= po.n) return '';
+          const word = po.kind === 'win' ? '勝ち抜け' : '失格';
+          return `<div class="playoff"><b>プレーオフ（${word} 残り${po.n - done}枠）</b>
+            ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.name)} を${word}に</button>`).join('')}</div>`;
+        }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
         $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : 'セット終了（勝ち抜け・失格を判定）';
         $('setBtn').disabled = g.over;
@@ -341,26 +345,14 @@
         // プレイヤー
         $('playerList').innerHTML = g.players.map((p, i) => {
           const id = esc(p.id);
-          const adj = rule.adjust.map(([f, label]) => `
-            <span class="grp">${esc(label)}
-              <button data-act="adj" data-f="${f}" data-d="-1" data-id="${id}">−</button>
-              <button data-act="adj" data-f="${f}" data-d="1" data-id="${id}">＋</button></span>`).join('');
           return `
-          <div class="player ${p.status} ${p.canAnswer || p.status !== 'active' ? '' : 'cannot'} ${openAdj.has(p.id) ? 'open' : ''}">
+          <div class="player ${p.status} ${p.canAnswer || p.status !== 'active' ? '' : 'cannot'}">
             <div class="p-main">
               <span class="p-seat">${i + 1}</span>
               <span class="p-name">${esc(p.name) || '<span class="muted">（名前なし）</span>'}</span>
               <span class="p-info"><span class="p-val">${esc(p.view.main)}</span><span class="p-sub">${subText(p)}</span></span>
               <button class="ox o" data-act="o" data-id="${id}" ${p.canAnswer ? '' : 'disabled'}>○</button>
               <button class="ox x" data-act="x" data-id="${id}" ${p.canAnswer ? '' : 'disabled'}>×</button>
-              <button class="gear" data-act="gear" data-id="${id}">調整</button>
-            </div>
-            <div class="p-adj">
-              ${adj}
-              <span class="grp">状態
-                <button data-act="st" data-s="active" data-id="${id}">解答中</button>
-                <button data-act="st" data-s="win" data-id="${id}">勝ち抜け</button>
-                <button data-act="st" data-s="lose" data-id="${id}">失格</button></span>
             </div>
           </div>`;
         }).join('');
@@ -457,9 +449,6 @@
       if (i < 0) return;
       switch (b.dataset.act) {
         case 'o': case 'x': addEvent({ t: b.dataset.act, p: id }); break;
-        case 'adj': addEvent({ t: 'adj', p: id, f: b.dataset.f, d: Number(b.dataset.d) }); break;
-        case 'st': addEvent({ t: 'st', p: id, s: b.dataset.s }); break;
-        case 'gear': openAdj.has(id) ? openAdj.delete(id) : openAdj.add(id); render(); break;
         case 'up': case 'down': {
           const j = b.dataset.act === 'up' ? i - 1 : i + 1;
           if (j < 0 || j >= state.players.length) return;
@@ -506,9 +495,13 @@
       state.timer.endsAt = null; state.timer.leftMs = null;
       addEvent({ t: 'set' });
     };
+    $('playoffBox').addEventListener('click', e => {
+      const b = e.target.closest('button[data-po]');
+      if (b) addEvent({ t: 'st', p: b.dataset.po, s: b.dataset.s });
+    });
     $('undoBtn').onclick = () => { if (state.events.length) { state.events.pop(); saveState(); } };
     $('resetBtn').onclick = () => {
-      if (!confirm('得点の記録をすべて消して最初からにしますか？（参加者と設定は残ります）')) return;
+      if (!confirm('得点・誤答・セットなどをすべてリセットして最初からにしますか？（参加者と設定は残ります）')) return;
       state.events = [];
       state.timer.endsAt = null; state.timer.leftMs = null;
       saveState();

@@ -251,6 +251,7 @@
       const s = nhSet(g);
       const list = active(g).sort(this.compare);
       const notes = [];
+      g.playoff = [];
       // 上位 s.win 名を勝ち抜け。ボーダー上の同点はプレーオフ（手動で決める）
       const pick = (arr, n, label, fn) => {
         if (n <= 0 || !arr.length) return [];
@@ -261,6 +262,7 @@
         const tied = arr.filter(p => p.pts === border).sort(bySeed);
         above.forEach(fn);
         notes.push(`${label}${n - above.length}枠をプレーオフ: ${tied.map(p => p.name).join('・')}`);
+        g.playoff.push({ kind: label === '勝ち抜け' ? 'win' : 'lose', n: n - above.length, ids: tied.map(p => p.id) });
         return above.concat(tied);
       };
       const taken = pick(list, num(s.win, 1), '勝ち抜け', p => win(g, p));
@@ -353,7 +355,7 @@
     const rule = RULES[ruleKey];
     const cfg = config(ruleKey, state.cfgs && state.cfgs[ruleKey]);
     const g = {
-      rule, ruleKey, cfg, q: 1, set: 0, over: false, msg: '', chain: null, setDone: false,
+      rule, ruleKey, cfg, playoff: [], q: 1, set: 0, over: false, msg: '', chain: null, setDone: false,
       winCount: 0, loseCount: 0, players: [], byId: {},
     };
     (state.players || []).forEach((sp, i) => {
