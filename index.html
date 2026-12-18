@@ -756,9 +756,12 @@
       saveState(false);
     }
 
+    let everConnected = false;   // 一度でもつながったルームなら、失敗しても入力画面に戻さず再接続を続ける
+    let pendingLocal = false;   // 切れている間に操作した → つながり直したら自分の状態を送る
     function broadcastState() {
       if (transport === 'server') scheduleServerPost();
-      else if (transport === 'p2p') p2pSendAll();
+      else if (transport === 'p2p' && p2pHealthy()) p2pSendAll();
+      else if (everConnected) pendingLocal = true;
     }
 
     function teardown() {
@@ -768,12 +771,12 @@
       transport = null;
     }
 
-    function joinRoom(room) {
+    function joinRoom(room, quiet) {
       teardown();
       const token = connectToken;
       currentRoom = room;
       roomLabel.textContent = room;
-      setStatus('接続中...');
+      setStatus(quiet ? '⚠ 再接続中...' : '接続中...');
       fetchJson(SERVER_BASE + room + '?v=-1', {}, 5000).then(d => {
         if (token !== connectToken) return;
         if (!d || !d.ok) throw new Error('no server');
@@ -807,13 +810,16 @@
       transport = 'server';
       srv = { room, v: 0, posting: false, dirty: false, postTimer: null, pollTimer: null, ctrl: null, dead: false, ok: true };
       const s = srv;
-      if (first.v > 0 && first.state) {
+      if (first.v > 0 && first.state && !pendingLocal) {
         s.v = first.v;
         applyRemoteState(first.state);   // ルームにある最新の状態に合わせる
       } else {
+        s.v = first.v || 0;
+        pendingLocal = false;
         scheduleServerPost();            // 空のルーム → 自分の状態を置く
       }
       setStatus(`🟢 同期中 (${room})`);
+      everConnected = true;
       hideOverlay();
       rememberRoom(room);
       serverPoll(s);
@@ -874,14 +880,49 @@
         })
         .finally(() => clearTimeout(t));
     }
-    // スマホがスリープから戻ったら、すぐに最新を取り直す
-    document.addEventListener('visibilitychange', () => {
-      const s = srv;
-      if (!s || document.visibilityState !== 'visible') return;
-      try { s.ctrl && s.ctrl.abort(); } catch (e) {}
-      clearTimeout(s.pollTimer);
-      s.pollTimer = setTimeout(() => serverPoll(s), 100);
-    });
+    // バックグラウンドやスリープから戻ったとき・回線が戻ったときに、接続を確かめて取り直す。
+    // 裏にいる間は通信が止められたり、直接接続が切られたりするため。
+    let resumeTimer = null;
+    function resumeConnection() {
+      if (document.visibilityState === 'hidden' || !currentRoom) return;
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        resumeTimer = null;
+        const s = srv;
+        if (transport === 'server' && s) {
+          // 止まっていたロングポーリングを張り直し、送れていない操作を送る
+          try { s.ctrl && s.ctrl.abort(); } catch (e) {}
+          clearTimeout(s.pollTimer);
+          s.pollTimer = setTimeout(() => serverPoll(s), 50);
+          if (s.dirty && !s.posting) { clearTimeout(s.postTimer); s.postTimer = null; serverPost(s); }
+          return;
+        }
+        // 直接接続中や切断中は、まずサーバーが使えるか確かめ、だめなら直接接続をやり直す
+        if (transport === 'p2p' && p2pHealthy()) {
+          probeServer(currentRoom);
+          return;
+        }
+        if (everConnected) { attemptCount = 0; joinRoom(currentRoom, true); }
+      }, 150);
+    }
+    document.addEventListener('visibilitychange', resumeConnection);
+    window.addEventListener('pageshow', resumeConnection);
+    window.addEventListener('online', resumeConnection);
+    window.addEventListener('focus', resumeConnection);
+
+    // 直接接続でつながっている間も、サーバーが使えるようになったら切り替える
+    function probeServer(room) {
+      const token = connectToken;
+      fetchJson(SERVER_BASE + room + '?v=-1', {}, 5000).then(d => {
+        if (token !== connectToken || transport !== 'p2p' || !d || !d.ok) return;
+        joinRoom(room, true);
+      }).catch(() => {});
+    }
+    function p2pHealthy() {
+      if (!peer || peer.destroyed || peer.disconnected) return false;
+      if (isHost) return true;
+      return !!(hostConn && hostConn.open);
+    }
 
     // ---------- 直接接続（PeerJS、予備） ----------
     // 先にルームIDを取れた端末が「ホスト」、使用済みなら「参加者」としてホストに繋ぐ。
@@ -901,6 +942,17 @@
     }
     function p2pFail() {
       teardown();
+      if (everConnected && currentRoom) {
+        // 一度つながっていたルームは諦めない。画面が見えている間は間隔をあけて繋ぎ直す。
+        setStatus('⚠ 再接続中...');
+        const room = currentRoom;
+        retryTimer = setTimeout(() => {
+          if (document.visibilityState === 'hidden') return;   // 戻ってきたときに resumeConnection が繋ぎ直す
+          attemptCount = 0;
+          joinRoom(room, true);
+        }, 5000);
+        return;
+      }
       setStatus('🔴 接続できません');
       setOverlayMsg('接続できませんでした。ネットワークを変えて（テザリングなど）お試しください。', true);
       showOverlay(false);
@@ -918,14 +970,19 @@
 
       function onConnected(text) {
         attemptCount = 0;
+        everConnected = true;
         setStatus(text);
         hideOverlay();
         rememberRoom(room);
       }
       function retry() {
         if (!alive()) return;
-        attemptCount += 1;
         teardown();
+        if (document.visibilityState === 'hidden' && everConnected) {
+          setStatus('⚠ 再接続中...');   // 裏にいる間は繋ぎ直さず、戻ったときに繋ぎ直す
+          return;
+        }
+        attemptCount += 1;
         if (attemptCount >= MAX_RETRY) { p2pFail(); return; }
         setStatus(`再接続中... (${attemptCount}/${MAX_RETRY - 1})`);
         retryTimer = setTimeout(() => startP2P(room), 1500 + Math.random() * 1000);
@@ -947,7 +1004,8 @@
             opened = true;
             clearTimeout(timeout);
             onConnected(`🟢 同期中・直接 (${room})`);
-            c.send({ type: 'REQUEST_STATE' });
+            if (pendingLocal) { pendingLocal = false; c.send({ type: 'STATE', state }); }
+            else c.send({ type: 'REQUEST_STATE' });
           });
           c.on('data', msg => { if (msg && msg.type === 'STATE') applyRemoteState(msg.state); });
           c.on('close', () => { if (alive()) { setStatus('切断されました。再接続中...'); retry(); } });
@@ -962,6 +1020,7 @@
       p.on('open', () => {
         if (!alive()) return;
         isHost = true;
+        pendingLocal = false;
         onConnected('');
         updateHostStatus();
       });
@@ -995,7 +1054,8 @@
         else retry();
       });
     }
-    window.addEventListener('pagehide', () => { if (peer) { try { peer.destroy(); } catch (e) {} } });
+    // ページを閉じるときだけ直接接続を片付ける（裏に回っただけなら残し、戻ったときに確かめる）
+    window.addEventListener('pagehide', e => { if (!e.persisted && peer) { try { peer.destroy(); } catch (er) {} } });
 
     // ---------- ルームID入力 ----------
     function submitRoom() {
