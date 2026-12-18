@@ -535,13 +535,8 @@
     $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
     $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
-    // セット開始：表示画面の点数を隠し、タイマーも動かす
-    $('startBtn').onclick = () => {
-      const t = state.timer;
-      const left = timerLeft();
-      if (left && !t.endsAt) { t.endsAt = Date.now() + left; t.leftMs = null; }
-      addEvent({ t: 'start' });
-    };
+    // セット開始：表示画面の点数を隠す（タイマーは別にスタートを押す）
+    $('startBtn').onclick = () => addEvent({ t: 'start' });
     $('setBtn').onclick = () => {
       if (game.ruleKey === 'ninehundred' && !confirm(`第${game.set + 1}セットを終了して、勝ち抜け・失格を判定しますか？`)) return;
       // セットが変わるのでタイマーは初期値に戻す
