@@ -108,12 +108,11 @@
     name: 'Freeze N',
     title: c => `Freeze ${c.target}`,
     usesSlots: true,
-    defaults: { target: 10, restPer: 1, maxWrong: 0, wrongEnds: false, slots: 2 },
+    defaults: { target: 10, restPer: 1, maxWrong: 0, slots: 2 },
     fields: [
       { k: 'target', label: '勝ち抜けの正解数', min: 1 },
       { k: 'restPer', label: '休み＝誤答回数 × この数', min: 0 },
       { k: 'maxWrong', label: '失格になる誤答数（0=なし）', min: 0 },
-      { k: 'wrongEnds', label: '誤答したらその問題は終了（スルー不要）', type: 'bool' },
       { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
     ],
     usesAdv: true,
@@ -127,7 +126,6 @@
       p.skip = true;   // 誤答した問題そのものは休みに数えない
       this.check(g, p);
     },
-    wrongEndsQuestion: g => !!g.cfg.wrongEnds,
     onQuestionEnd(g) {
       g.players.forEach(p => {
         if (p.skip) p.skip = false;
@@ -368,8 +366,15 @@
       g.players.push(p);
       g.byId[p.id] = p;
     });
-    const endQuestion = () => { g.q++; if (rule.onQuestionEnd) rule.onQuestionEnd(g); };
-    const canAnswer = p => p && !g.over && p.status === 'active' && (!rule.canAnswer || rule.canAnswer(g, p));
+    // 通常は正解・誤答・スルーのどれでも次の問題へ進む。
+    // エンドレスチャンスでは誤答しても同じ問題が続き、その問題で誤答した人は解答できない。
+    // 正解・スルー、または解答できる人が全員誤答したら次の問題へ。
+    const endless = !!state.endless;
+    g.endless = endless;
+    g.locked = new Set();
+    const endQuestion = () => { g.q++; g.locked.clear(); if (rule.onQuestionEnd) rule.onQuestionEnd(g); };
+    const ruleOk = p => p && !g.over && p.status === 'active' && (!rule.canAnswer || rule.canAnswer(g, p));
+    const canAnswer = p => ruleOk(p) && !g.locked.has(p.id);
 
     (state.events || []).forEach(e => {
       const p = e.p != null ? g.byId[e.p] : null;
@@ -383,7 +388,11 @@
         case 'x':
           if (!canAnswer(p)) return;
           rule.wrong(g, p);
-          if (rule.wrongEndsQuestion && rule.wrongEndsQuestion(g)) endQuestion();
+          if (!endless) endQuestion();
+          else {
+            g.locked.add(p.id);
+            if (!g.players.some(canAnswer)) endQuestion();   // 全員誤答
+          }
           break;
         case 'thru':
           if (g.over) return;
@@ -393,7 +402,7 @@
           if (rule.startSet) rule.startSet(g);
           break;
         case 'set':
-          if (rule.endSet && !g.over) { rule.endSet(g); g.q = 1; }
+          if (rule.endSet && !g.over) { rule.endSet(g); g.q = 1; g.locked.clear(); }
           break;
         case 'adj': {
           if (!p || !rule.adjust.some(a => a[0] === e.f)) return;

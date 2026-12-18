@@ -212,6 +212,9 @@
           </label>
         </div>
         <div class="cfg-grid" id="cfgFields"></div>
+        <div class="cfg-grid">
+          <label class="check cfg-wide"><input type="checkbox" id="endlessChk" /> エンドレスチャンス（正解が出るか全員誤答するまで同じ問題が続く。その問題で誤答した人は解答できない）</label>
+        </div>
       </div>
 
       <div class="panel">
@@ -334,6 +337,7 @@
         if (!sel.options.length) sel.innerHTML = Object.entries(QR.RULES).map(([k, r]) => `<option value="${k}">${esc(r.name)}</option>`).join('');
         sel.value = g.ruleKey;
         $('titleInput').value = state.title || '';
+        $('endlessChk').checked = !!state.endless;
         $('cfgFields').innerHTML = rule.fields.map(f => {
           if (f.type === 'sets') return setsTable(g.cfg.sets);
           if (f.type === 'bool') return `<label class="check"><input type="checkbox" data-cfg="${f.k}" ${g.cfg[f.k] ? 'checked' : ''}/> ${esc(f.label)}</label>`;
@@ -579,6 +583,7 @@
       state.events = [];
       saveState();
     });
+    $('endlessChk').addEventListener('change', e => { state.endless = e.target.checked; saveState(); });
     $('titleInput').addEventListener('change', e => { state.title = e.target.value.trim(); saveState(); });
     const curCfg = () => { const c = QR.config(state.rule, state.cfgs[state.rule]); state.cfgs[state.rule] = c; return c; };
     $('cfgFields').addEventListener('change', e => {
