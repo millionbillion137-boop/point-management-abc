@@ -61,7 +61,14 @@
     .ox { width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
     .ox.o { color: #dc2626; border-color: #fca5a5; }
     .ox.x { color: #2563eb; border-color: #93c5fd; }
-    .gear { padding: .3em .5em; }
+    .gear { padding: .3em .6em; font-size: .85rem; }
+    .settings { display: none; position: fixed; inset: 0; background: #eef0f4; overflow-y: auto; z-index: 50; }
+    body.settings-open .settings { display: block; }
+    .settings-inner { max-width: 860px; margin: 0 auto; padding: 12px 12px 60px; }
+    .sp-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid #eef0f4; flex-wrap: wrap; }
+    .sp-row input.nm { flex: 1; min-width: 8em; }
+    .sp-row input.adv { width: 4.5em; }
+    .sp-row button { padding: .25em .6em; }
     .p-adj { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d1d5db; gap: 8px 14px; flex-wrap: wrap; align-items: center; font-size: .9rem; }
     .player.open .p-adj { display: flex; }
     .p-adj .grp { display: flex; align-items: center; gap: 4px; }
@@ -134,28 +141,10 @@
     <div class="bar">
       <span>ルーム：<b id="roomLabel">----</b></span>
       <span id="syncStatus" class="muted">未接続（ローカル保存中）</span>
-      <button id="roomBtn">ルーム変更</button>
+      <span style="margin-left:auto"></span>
+      <button id="settingsBtn">⚙ 設定</button>
       <button id="displayModeBtn">表示画面へ</button>
     </div>
-
-    <details class="panel" id="rulePanel">
-      <summary>ルール設定：<span id="ruleSummary"></span></summary>
-      <div class="cfg-grid">
-        <label>形式
-          <select id="ruleSelect"></select>
-        </label>
-        <label>表示するタイトル（空欄なら自動）
-          <input id="titleInput" data-fkey="title" placeholder="例：準決勝" />
-        </label>
-      </div>
-      <div class="cfg-grid" id="cfgFields"></div>
-      <div class="cfg-grid">
-        <label class="cfg-wide">参加者の名前を一括入力（1行に1人。座席順）
-          <textarea id="bulkNames" class="bulk" data-fkey="bulk"></textarea>
-        </label>
-        <div class="cfg-wide"><button id="bulkApplyBtn">名前を反映（人数もこれに合わせる）</button></div>
-      </div>
-    </details>
 
     <div class="panel">
       <div class="progress">
@@ -166,19 +155,54 @@
         <button id="resetBtn">最初から</button>
       </div>
       <div class="msg" id="msgLabel"></div>
-      <div class="timer-ctl">
+      <div class="timer-ctl" id="timerCtl">
         <span class="muted">タイマー</span>
         <span class="t" id="timerLabel">--:--</span>
-        <input id="timerMin" type="number" min="0" step="0.5" data-fkey="timerMin" title="分" /> <span class="muted">分</span>
         <button id="timerStartBtn">スタート</button>
         <button id="timerResetBtn">リセット</button>
       </div>
     </div>
 
     <div id="playerList"></div>
-    <div class="bar">
-      <button id="addPlayerBtn">＋ プレイヤー追加</button>
-      <span class="muted">⚙ で名前・座席・手動調整</span>
+  </div>
+
+  <!-- 設定画面（⚙） -->
+  <div id="settingsView" class="settings">
+    <div class="settings-inner">
+      <div class="bar">
+        <b style="font-size:1.2rem">⚙ 設定</b>
+        <span style="margin-left:auto"></span>
+        <button id="settingsCloseBtn">閉じる</button>
+      </div>
+
+      <div class="panel">
+        <h2>ルール：<span id="ruleSummary"></span></h2>
+        <div class="cfg-grid">
+          <label>形式
+            <select id="ruleSelect"></select>
+          </label>
+          <label>表示するタイトル（空欄なら自動）
+            <input id="titleInput" data-fkey="title" placeholder="例：準決勝" />
+          </label>
+        </div>
+        <div class="cfg-grid" id="cfgFields"></div>
+      </div>
+
+      <div class="panel">
+        <h2>参加者（座席順）</h2>
+        <div id="setPlayers"></div>
+        <div class="bar" style="margin-top:8px"><button id="addPlayerBtn">＋ プレイヤー追加</button></div>
+        <details>
+          <summary class="muted" style="cursor:pointer">名前をまとめて入力</summary>
+          <textarea id="bulkNames" class="bulk" data-fkey="bulk" placeholder="1行に1人。座席順"></textarea>
+          <button id="bulkApplyBtn">名前を反映（人数もこれに合わせる）</button>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>同期</h2>
+        <button id="roomBtn">ルーム変更</button>
+      </div>
     </div>
   </div>
 
@@ -292,6 +316,17 @@
           return `<label>${esc(f.label)}<input type="number" min="${f.min ?? ''}" data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
         }).join('');
         if (document.activeElement !== $('bulkNames')) $('bulkNames').value = state.players.map(p => p.name).join('\n');
+        $('setPlayers').innerHTML = state.players.map((sp, i) => {
+          const id = esc(sp.id);
+          return `<div class="sp-row">
+            <span class="p-seat">${i + 1}</span>
+            <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
+            ${rule.usesAdv ? `<span class="muted">初期P</span><input class="adv" type="number" data-adv-of="${id}" data-fkey="adv-${id}" value="${esc(sp.adv || 0)}" />` : ''}
+            <button data-act="up" data-id="${id}" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button data-act="down" data-id="${id}" ${i === state.players.length - 1 ? 'disabled' : ''}>↓</button>
+            <button data-act="del" data-id="${id}">削除</button>
+          </div>`;
+        }).join('');
 
         // 進行
         $('nowLabel').textContent = g.over ? `${g.header}　（終了）` : g.header;
@@ -301,7 +336,7 @@
         $('setBtn').disabled = g.over;
         $('thruBtn').style.display = rule.hasSets && g.ruleKey === 'triple7' ? 'none' : '';
         $('undoBtn').disabled = !state.events.length;
-        $('timerMin').value = state.timer.min || '';
+        $('timerCtl').style.display = hasTimer() ? '' : 'none';
 
         // プレイヤー
         $('playerList').innerHTML = g.players.map((p, i) => {
@@ -318,18 +353,14 @@
               <span class="p-info"><span class="p-val">${esc(p.view.main)}</span><span class="p-sub">${subText(p)}</span></span>
               <button class="ox o" data-act="o" data-id="${id}" ${p.canAnswer ? '' : 'disabled'}>○</button>
               <button class="ox x" data-act="x" data-id="${id}" ${p.canAnswer ? '' : 'disabled'}>×</button>
-              <button class="gear" data-act="gear" data-id="${id}">⚙</button>
+              <button class="gear" data-act="gear" data-id="${id}">調整</button>
             </div>
             <div class="p-adj">
-              <span class="grp">名前 <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(p.name)}" /></span>
-              ${rule.usesAdv ? `<span class="grp">初期ポイント <input class="adv" type="number" data-adv-of="${id}" data-fkey="adv-${id}" value="${esc(state.players[i].adv || 0)}" /></span>` : ''}
-              <span class="grp">座席 <button data-act="up" data-id="${id}">↑</button><button data-act="down" data-id="${id}">↓</button></span>
               ${adj}
               <span class="grp">状態
                 <button data-act="st" data-s="active" data-id="${id}">解答中</button>
                 <button data-act="st" data-s="win" data-id="${id}">勝ち抜け</button>
                 <button data-act="st" data-s="lose" data-id="${id}">失格</button></span>
-              <button data-act="del" data-id="${id}">削除</button>
             </div>
           </div>`;
         }).join('');
@@ -381,11 +412,14 @@
 
     // ================= タイマー =================
     // 動いている間は終了時刻（endsAt）だけを共有する。止めたら残り時間（leftMs）を持つ。
+    const hasTimer = () => state.rule === 'ninehundred';
+    const timerMin = () => QR.config(state.rule, state.cfgs[state.rule]).timerMin || 0;
     function timerLeft() {
       const t = state.timer;
+      if (!hasTimer()) return null;
       if (t.endsAt) return Math.max(0, t.endsAt - Date.now());
       if (t.leftMs != null) return t.leftMs;
-      return t.min > 0 ? t.min * 60000 : null;
+      return timerMin() > 0 ? timerMin() * 60000 : null;
     }
     const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     function renderTimer() {
@@ -410,17 +444,12 @@
       saveState();
     };
     $('timerResetBtn').onclick = () => { state.timer.endsAt = null; state.timer.leftMs = null; saveState(); };
-    $('timerMin').addEventListener('change', e => {
-      state.timer.min = Math.max(0, Number(e.target.value) || 0);
-      state.timer.endsAt = null; state.timer.leftMs = null;
-      saveState();
-    });
 
     // ================= 操作 =================
     const addEvent = e => { state.events.push(e); saveState(); };
     const findPlayer = id => state.players.findIndex(x => x.id === id);
 
-    $('playerList').addEventListener('click', e => {
+    function onPlayerClick(e) {
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const id = b.dataset.id;
@@ -442,9 +471,11 @@
           state.players.splice(i, 1);
           saveState(); break;
       }
-    });
+    }
+    $('playerList').addEventListener('click', onPlayerClick);
+    $('setPlayers').addEventListener('click', onPlayerClick);
     // 名前などは入力確定時（Enter・欄から離れたとき）に反映する。日本語入力の途中で再描画しないため。
-    $('playerList').addEventListener('change', e => {
+    $('setPlayers').addEventListener('change', e => {
       const t = e.target;
       const id = t.dataset.nameOf || t.dataset.advOf;
       const i = id ? findPlayer(id) : -1;
@@ -466,6 +497,8 @@
       saveState();
     };
 
+    $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
+    $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
     $('setBtn').onclick = () => {
       if (game.ruleKey === 'ninehundred' && !confirm(`第${game.set + 1}セットを終了して、勝ち抜け・失格を判定しますか？`)) return;
@@ -502,6 +535,7 @@
         if (s) s[t.dataset.sk] = Number(t.value) || 0;
       } else return;
       state.cfgs[state.rule] = QR.config(state.rule, c);
+      if (t.dataset.cfg === 'timerMin') { state.timer.endsAt = null; state.timer.leftMs = null; }
       saveState();
     });
     $('cfgFields').addEventListener('click', e => {
