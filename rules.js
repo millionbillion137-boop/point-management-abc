@@ -81,6 +81,83 @@
     }),
   };
 
+  RULES.nox = {
+    name: 'N○M×',
+    title: c => `${c.target}○${c.maxWrong}×`,
+    usesSlots: true,
+    defaults: { target: 7, maxWrong: 3, slots: 0 },
+    fields: [
+      { k: 'target', label: '勝ち抜けの正解数', min: 1 },
+      { k: 'maxWrong', label: '失格になる誤答数（0=なし）', min: 0 },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [],
+    init: (p) => { p.correct = p.adv; p.wrongs = 0; },
+    correct(g, p) { p.correct++; this.check(g, p); },
+    wrong(g, p) { p.wrongs++; this.check(g, p); },
+    check(g, p) {
+      if (p.correct >= num(g.cfg.target, 7)) win(g, p);
+      else if (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong) lose(g, p);
+    },
+    compare: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs || bySeed(a, b),
+    view: (g, p) => ({ main: p.correct, marks: wrongMarks(p, num(g.cfg.maxWrong, 0)) }),
+  };
+
+  // N○M休：誤答するとM問休み（毎回同じ）
+  RULES.nrest = {
+    name: 'N○M休',
+    title: c => `${c.target}○${c.rest}休`,
+    usesSlots: true,
+    defaults: { target: 7, rest: 1, slots: 0 },
+    fields: [
+      { k: 'target', label: '勝ち抜けの正解数', min: 1 },
+      { k: 'rest', label: '誤答したときの休み（問）', min: 0 },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [],
+    init: (p) => { p.correct = p.adv; p.wrongs = 0; p.rest = 0; p.skip = false; },
+    canAnswer: (g, p) => p.rest <= 0,
+    correct(g, p) { p.correct++; this.check(g, p); },
+    wrong(g, p) {
+      p.wrongs++;
+      p.rest = num(g.cfg.rest, 1);
+      p.skip = true;   // 誤答した問題そのものは休みに数えない
+    },
+    onQuestionEnd(g) { RULES.freeze.onQuestionEnd(g); },
+    check(g, p) { if (p.correct >= num(g.cfg.target, 7)) win(g, p); },
+    compare: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs || bySeed(a, b),
+    view: (g, p) => ({
+      main: p.correct,
+      sub: [`誤答 ${p.wrongs}`],
+      badges: p.status === 'active' && p.rest > 0 ? [{ text: `休み ${p.rest}`, cls: 'rest' }] : [],
+      frozen: p.status === 'active' && p.rest > 0,
+    }),
+  };
+
+  // +N/−M：正解でN点、誤答でM点減。勝ち抜け点は任意
+  RULES.plusminus = {
+    name: '+N/−M',
+    title: c => `+${c.plus}/−${c.minus}`,
+    usesSlots: true,
+    defaults: { plus: 1, minus: 1, target: 0, slots: 0 },
+    fields: [
+      { k: 'plus', label: '正解で増える点', min: 0 },
+      { k: 'minus', label: '誤答で減る点', min: 0 },
+      { k: 'target', label: '勝ち抜けの点（0=なし）', min: 0 },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [],
+    init: (p) => { p.pts = p.adv; p.wrongs = 0; },
+    correct(g, p) { p.pts += num(g.cfg.plus, 1); this.check(g, p); },
+    wrong(g, p) { p.pts -= num(g.cfg.minus, 1); p.wrongs++; },
+    check(g, p) { if (g.cfg.target > 0 && p.pts >= g.cfg.target) win(g, p); },
+    compare: (a, b) => b.pts - a.pts || a.wrongs - b.wrongs || bySeed(a, b),
+    view: (g, p) => ({ main: p.pts }),
+  };
+
   RULES.updown = {
     name: 'N up-down',
     title: c => `${c.target} up-down`,
@@ -449,7 +526,9 @@
       winCount: 0, loseCount: 0, players: [], byId: {},
     };
     (state.players || []).forEach((sp, i) => {
-      const p = { id: sp.id, name: sp.name || '', seed: i, adv: rule.usesAdv ? num(sp.adv, 0) : 0, status: 'active', order: 0 };
+      // チーム戦（AQL）は1つの番号に名前を1人か2人。メッセージなどでは「名前・名前」とつなげて使う
+      const names = [sp.name, rule.teams ? sp.name2 : ''].map(x => String(x || '').trim()).filter(Boolean);
+      const p = { id: sp.id, name: names.join('・'), names, seed: i, adv: rule.usesAdv ? num(sp.adv, 0) : 0, status: 'active', order: 0 };
       rule.init(p, cfg);
       g.players.push(p);
       g.byId[p.id] = p;
