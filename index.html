@@ -350,7 +350,7 @@
           return `<div class="sp-row">
             <span class="p-seat">${i + 1}</span>
             <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
-            <input class="aff" data-aff-of="${id}" data-fkey="aff-${id}" value="${esc(sp.aff || '')}" placeholder="所属（例：〇〇大学3年）" />
+            <input class="aff" data-aff-of="${id}" data-fkey="aff-${id}" value="${esc(sp.aff || '')}" placeholder="所属" />
             ${rule.usesAdv ? `<span class="muted">初期P</span><input class="adv" type="number" data-adv-of="${id}" data-fkey="adv-${id}" value="${esc(sp.adv || 0)}" />` : ''}
             <button data-act="up" data-id="${id}" ${i === 0 ? 'disabled' : ''}>↑</button>
             <button data-act="down" data-id="${id}" ${i === state.players.length - 1 ? 'disabled' : ''}>↓</button>
