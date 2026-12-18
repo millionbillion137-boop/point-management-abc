@@ -149,6 +149,29 @@
     .d-col.lose .d-score { color: #6b7280; }
     #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
     #exitDisplayBtn:hover { opacity: .8; }
+    /* ダークモード（管理画面・設定・ルーム入力。表示画面はもともと暗い配色） */
+    #themeBtn { font-size: 1.1rem; padding: .3em .6em; line-height: 1; }
+    body.dark { background: #0f141c; color: #e5e7eb; color-scheme: dark; }
+    body.dark button { background: #1c2330; border-color: #374151; }
+    body.dark input, body.dark select, body.dark textarea { background: #111827; border-color: #374151; color: #e5e7eb; }
+    body.dark .muted, body.dark .p-seat, body.dark .p-sub { color: #9ca3af; }
+    body.dark .room-box, body.dark .panel, body.dark .player { background: #19202b; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+    body.dark .settings { background: #0f141c; }
+    body.dark .cfg-grid label { color: #cbd5e1; }
+    body.dark .sets-table th, body.dark .sets-table td { border-color: #374151; }
+    body.dark .sp-row { border-bottom-color: #232b38; }
+    body.dark .msg { color: #fbbf24; }
+    body.dark .playoff { background: #2a2414; }
+    body.dark .player.win { background: #3a1621; }
+    body.dark .player.lose { background: #161a20; }
+    body.dark .ox.o { color: #f87171; border-color: #7f1d1d; }
+    body.dark .ox.x { color: #60a5fa; border-color: #1e3a8a; }
+    body.dark button.danger { color: #f87171; border-color: #7f1d1d; }
+    body.dark .p-sub .tag.rest { background: #1e3a8a; color: #dbeafe; }
+    body.dark .p-sub .tag { background: #78350f; color: #fde68a; }
+    body.dark .p-sub .tag.st-win { background: #e11d48; color: #fff; }
+    body.dark .p-sub .tag.st-lose { background: #4b5563; color: #fff; }
+    body.dark #exitDisplayBtn { background: #fff; color: #111; }
     @media (max-width: 480px) {
       .ox { width: 2.5em; height: 2.5em; font-size: 1.1rem; }
       .p-info { min-width: 0; }
@@ -183,6 +206,7 @@
       <span>ルーム：<b id="roomLabel">----</b></span>
       <span id="syncStatus" class="muted">未接続（ローカル保存中）</span>
       <span style="margin-left:auto"></span>
+      <button id="themeBtn" title="ダークモード切り替え" aria-label="ダークモード切り替え">🌙</button>
       <button id="settingsBtn">⚙ 設定</button>
       <button id="displayModeBtn">表示画面へ</button>
     </div>
@@ -719,6 +743,27 @@
       else if ((e.key === 'f' || e.key === 'F' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); toggleFullscreen(); }
     });
     $('displayView').addEventListener('dblclick', e => { if (!e.target.closest('button')) toggleFullscreen(); });
+
+    // ================= ダークモード（この端末だけに保存。同期はしない） =================
+    const THEME_KEY = 'scoreapp_theme';
+    function applyTheme(dark) {
+      document.body.classList.toggle('dark', dark);
+      const b = document.getElementById('themeBtn');
+      b.textContent = dark ? '☀️' : '🌙';
+      b.title = dark ? 'ライトモードにする' : 'ダークモードにする';
+      b.setAttribute('aria-label', b.title);
+    }
+    {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      const prefersDark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+    }
+    document.getElementById('themeBtn').onclick = () => {
+      const dark = !document.body.classList.contains('dark');
+      applyTheme(dark);
+      try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+    };
 
     // ================= 同期 =================
     // 1) サーバー同期：このサイトと同じCloudflare上の /api/room/（Pages Functions + D1）。
