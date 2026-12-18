@@ -195,6 +195,7 @@
         <button id="setBtn" style="display:none">セット終了</button>
         <button id="undoBtn">↶ 元に戻す</button>
         <button id="resetBtn" class="danger">得点をリセット</button>
+        <button id="resetAllBtn" class="danger">全リセット</button>
       </div>
       <div class="msg" id="msgLabel"></div>
       <div id="playoffBox"></div>
@@ -632,6 +633,12 @@
       if (b) addEvent({ t: 'st', p: b.dataset.po, s: b.dataset.s });
     });
     $('undoBtn').onclick = () => { if (state.events.length) { state.events.pop(); saveState(); } };
+    // 全リセット：名前・所属・ルール・設定も含めて最初の状態に戻す（ルームの接続はそのまま）
+    $('resetAllBtn').onclick = () => {
+      if (!confirm('名前・所属・ルール・設定も含めて、すべてを最初の状態に戻しますか？')) return;
+      state = defaultState();
+      saveState();
+    };
     $('resetBtn').onclick = () => {
       if (!confirm('得点・誤答・セットなどをすべてリセットして最初からにしますか？（参加者と設定は残ります）')) return;
       state.events = [];
