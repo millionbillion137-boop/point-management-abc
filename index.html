@@ -17,8 +17,15 @@
 
     /* ルームID入力 */
     .room-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 100; }
-    .room-box { background: #fff; padding: 24px; border-radius: 12px; width: min(92vw, 360px); display: grid; gap: 10px; text-align: center; }
-    .room-box input { font-size: 2rem; text-align: center; letter-spacing: .3em; padding: .2em; }
+    .room-overlay { padding: 16px; overflow-y: auto; }
+    .room-box { background: #fff; padding: 22px 18px; border-radius: 12px; width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto;
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; text-align: center; }
+    .room-box > * { min-width: 0; overflow-wrap: anywhere; }
+    .room-box input { width: 100%; min-width: 0; font-size: 2rem; text-align: center; letter-spacing: .3em; text-indent: .3em; padding: .2em; }
+    .room-box button { width: 100%; padding: .6em .9em; }
+    .room-sub { display: flex; gap: 8px; }
+    .room-sub button { flex: 1; }
+    .room-sub button[style*="none"] { display: none; }
     .room-msg { min-height: 1.2em; }
 
     /* ================= 得点管理画面 ================= */
@@ -53,7 +60,12 @@
     .player.cannot .ox { opacity: .35; }
     .p-main { display: flex; align-items: center; gap: 8px; }
     .p-seat { width: 1.6em; text-align: center; color: #6b7280; font-weight: 700; }
-    .p-name { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 600; }
+    .p-name { flex: 1; min-width: 4em; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+    @media (max-width: 480px) {
+      .ox { width: 2.6em; height: 2.6em; font-size: 1.15rem; }
+      .p-info { min-width: 3.5em; }
+      .p-main { gap: 6px; }
+    }
     .p-info { display: flex; flex-direction: column; align-items: flex-end; min-width: 5.5em; }
     .p-val { font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
     .p-sub { font-size: .78rem; color: #6b7280; text-align: right; }
@@ -61,7 +73,7 @@
     .p-sub .tag.rest { background: #bfdbfe; color: #1e3a8a; }
     .p-sub .tag.st-win { background: #e11d48; color: #fff; }
     .p-sub .tag.st-lose { background: #6b7280; color: #fff; }
-    .ox { width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
+    .ox { flex-shrink: 0; width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
     .ox.o { color: #dc2626; border-color: #fca5a5; }
     .ox.x { color: #2563eb; border-color: #93c5fd; }
     .settings { display: none; position: fixed; inset: 0; background: #eef0f4; overflow-y: auto; z-index: 50; }
@@ -136,7 +148,7 @@
       <input id="overlayRoomInput" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" />
       <button id="overlayConnectBtn">接続する</button>
       <div id="overlayMsg" class="muted room-msg"></div>
-      <div>
+      <div class="room-sub">
         <button id="overlayLocalBtn">同期せずに使う</button>
         <button id="overlayCloseBtn" style="display:none">閉じる</button>
       </div>
