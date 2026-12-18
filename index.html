@@ -61,11 +61,6 @@
     .p-main { display: flex; align-items: center; gap: 8px; }
     .p-seat { width: 1.6em; text-align: center; color: #6b7280; font-weight: 700; }
     .p-name { flex: 1; min-width: 4em; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
-    @media (max-width: 480px) {
-      .ox { width: 2.6em; height: 2.6em; font-size: 1.15rem; }
-      .p-info { min-width: 3.5em; }
-      .p-main { gap: 6px; }
-    }
     .p-info { display: flex; flex-direction: column; align-items: flex-end; min-width: 5.5em; }
     .p-val { font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
     .p-sub { font-size: .78rem; color: #6b7280; text-align: right; }
@@ -137,6 +132,15 @@
     .d-col.lose .d-score { color: #6b7280; }
     #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
     #exitDisplayBtn:hover { opacity: .8; }
+    @media (max-width: 480px) {
+      .ox { width: 2.5em; height: 2.5em; font-size: 1.1rem; }
+      .p-info { min-width: 0; }
+      .p-sub { font-size: .7rem; }
+      .p-seat { width: 1.1em; font-size: .85rem; }
+      .p-name { min-width: 3em; font-size: .95rem; }
+      .p-main { gap: 5px; }
+      .player { padding: 8px 6px; }
+    }
   </style>
 </head>
 <body>
