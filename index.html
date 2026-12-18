@@ -69,6 +69,7 @@
     .sp-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid #eef0f4; flex-wrap: wrap; }
     .sp-row input.nm { flex: 1; min-width: 8em; }
     .sp-row input.adv { width: 4.5em; }
+    .sp-row input.aff { flex: 1; min-width: 8em; }
     .sp-row button { padding: .25em .6em; }
     .bulk { width: 100%; min-height: 6em; }
 
@@ -84,33 +85,44 @@
     .d-timer:empty { display: none; }
     .d-msg { font-size: 3vh; color: #fcd34d; min-height: 0; }
     .d-msg:empty { display: none; }
-    .d-grid { flex: 1; display: grid; gap: 1.2vw; min-height: 0; }
+    .d-grid { flex: 1; display: grid; gap: 1.6vh .8vw; min-height: 0; align-content: center; }
+    /* 1人分の列：上に名前プレート、下に得点プレート */
     .d-cell { container-type: size; min-height: 0; min-width: 0; }
-    .d-card { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      background: linear-gradient(#24304f, #141b30); border: 2px solid #34406a; border-radius: 1.2vw; padding: 3cqh 4cqw; overflow: hidden; min-height: 0; }
-    .d-rank { position: absolute; top: 2cqh; left: 4cqw; font-size: min(6.5cqh, 9cqw); color: #94a3b8; font-weight: 700; }
-    .d-name { font-size: min(11cqh, 15cqw); font-weight: 700; text-align: center; line-height: 1.15; margin-top: 8cqh; word-break: break-all; }
-    .d-score { font-size: min(36cqh, 48cqw); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-    .d-sub { font-size: min(8cqh, 11cqw); color: #cbd5e1; text-align: center; }
-    .d-marks, .d-stars { display: flex; gap: 2cqw; justify-content: center; flex-wrap: wrap; }
-    .d-marks span { width: min(9cqh, 12cqw); height: min(9cqh, 12cqw); border-radius: 50%; border: .5cqh solid #64748b; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(7cqh, 9cqw); color: transparent; }
-    .d-marks span.on { background: #2563eb; border-color: #60a5fa; color: #fff; }
-    .d-marks.many span { width: min(6cqh, 7cqw); height: min(6cqh, 7cqw); font-size: 0; border-width: .4cqh; }
-    .d-stars span { font-size: min(10cqh, 14cqw); color: #475569; line-height: 1; }
-    .d-stars span.on { color: #fbbf24; }
-    .d-badges { display: flex; gap: 2cqw; justify-content: center; min-height: min(9cqh, 12cqw); }
-    .d-badge { font-size: min(7cqh, 10cqw); font-weight: 800; padding: .1em .6em; border-radius: 99px; background: #facc15; color: #422006; }
+    .d-col { height: 100%; display: flex; flex-direction: column; gap: 1.2cqh; }
+    .d-plate { position: relative; flex: 0 0 68cqh; display: flex; flex-direction: column; align-items: stretch;
+      background: linear-gradient(#323c55, #222a3d); border: max(2px, .5cqw) solid #4b5878; border-radius: 3cqw; overflow: hidden; }
+    .d-rank { text-align: center; font-weight: 800; font-size: min(5cqh, 15cqw); line-height: 1.3; background: rgba(0,0,0,.35); color: #cbd5e1; }
+    .d-namebox { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 3cqw; padding: 2cqh 2cqw 1cqh; }
+    /* 縦書きは1文字ずつ縦に積む（端末のフォントに左右されないように） */
+    .d-name, .d-aff { display: flex; flex-direction: column; align-items: center; line-height: 1.02; }
+    .d-name { height: 100%; justify-content: space-evenly; font-weight: 900; color: #fff; }
+    .d-aff { font-weight: 600; color: #cbd5e1; }
+    .d-name span, .d-aff span { display: block; }
+    .d-name .sp { height: .25em; } .d-aff .sp { height: .3em; }
+    .d-name .rot, .d-aff .rot { transform: rotate(90deg); }
+    .d-badges { display: flex; justify-content: center; min-height: 0; }
+    .d-badges:empty { display: none; }
+    .d-badge { width: 100%; text-align: center; font-size: min(4.5cqh, 14cqw); font-weight: 900; padding: .15em 0; background: #facc15; color: #422006; }
     .d-badge.rest { background: #60a5fa; color: #0b1a3a; }
     .d-badge.out { background: #64748b; color: #fff; }
-    .d-card.chain { border-color: #facc15; box-shadow: 0 0 2.5vw rgba(250,204,21,.45) inset; }
-    .d-card.frozen { background: linear-gradient(#1e3a5f, #0f1f38); border-color: #60a5fa; }
-    .d-card.dim { opacity: .55; }
-    .d-card.win { background: linear-gradient(#b91c1c, #7f1d1d); border-color: #fca5a5; }
-    .d-card.lose { background: #1f2430; border-color: #2c3240; color: #6b7280; }
-    .d-card.lose .d-score { color: #4b5563; }
-    .d-status { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-weight: 900; font-size: min(10cqh, 13cqw); padding: 1cqh 0; letter-spacing: .1em; }
-    .d-card.win .d-status { background: rgba(255,255,255,.95); color: #b91c1c; }
-    .d-card.lose .d-status { background: #374151; color: #d1d5db; }
+    .d-scoreplate { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
+      background: #0d1220; border: max(2px, .5cqw) solid #2a3350; border-radius: 3cqw; }
+    .d-score { font-size: min(16cqh, 52cqw); font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fde047; }
+    .d-sub { font-size: min(3.6cqh, 13cqw); color: #cbd5e1; text-align: center; white-space: nowrap; }
+    .d-marks, .d-stars { display: flex; gap: 2cqw; justify-content: center; flex-wrap: wrap; }
+    .d-marks span { width: min(3.4cqh, 13cqw); height: min(3.4cqh, 13cqw); border-radius: 50%; border: max(1px, .5cqw) solid #64748b; }
+    .d-marks span.on { background: #ef4444; border-color: #fca5a5; }
+    .d-marks.many span { width: min(2.4cqh, 8cqw); height: min(2.4cqh, 8cqw); }
+    .d-stars span { font-size: min(4.5cqh, 16cqw); color: #475569; line-height: 1; }
+    .d-stars span.on { color: #fbbf24; }
+    .d-col.chain .d-plate { border-color: #facc15; box-shadow: 0 0 3cqw rgba(250,204,21,.6); }
+    .d-col.frozen .d-plate { background: linear-gradient(#1e4f86, #12315a); border-color: #60a5fa; }
+    .d-col.dim .d-plate, .d-col.dim .d-scoreplate { opacity: .5; }
+    .d-col.win .d-plate { background: linear-gradient(#c2410c, #9a3412); border-color: #fdba74; }
+    .d-col.win .d-score { color: #fff; }
+    .d-col.lose .d-plate { background: #2a2d33; border-color: #3a3e46; }
+    .d-col.lose .d-name, .d-col.lose .d-aff { color: #7b818c; }
+    .d-col.lose .d-score { color: #6b7280; }
     #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
     #exitDisplayBtn:hover { opacity: .8; }
   </style>
@@ -189,8 +201,8 @@
         <div id="setPlayers"></div>
         <div class="bar" style="margin-top:8px"><button id="addPlayerBtn">＋ プレイヤー追加</button></div>
         <details>
-          <summary class="muted" style="cursor:pointer">名前をまとめて入力</summary>
-          <textarea id="bulkNames" class="bulk" data-fkey="bulk" placeholder="1行に1人。座席順"></textarea>
+          <summary class="muted" style="cursor:pointer">名前と所属をまとめて入力</summary>
+          <textarea id="bulkNames" class="bulk" data-fkey="bulk" placeholder="1行に1人、座席順。所属はカンマ区切りで（例：山田太郎,〇〇大学3年）"></textarea>
           <button id="bulkApplyBtn">名前を反映（人数もこれに合わせる）</button>
         </details>
       </div>
@@ -233,7 +245,7 @@
       const d = defaultState();
       const out = { ...d, ...(s && typeof s === 'object' ? s : {}) };
       if (!Array.isArray(out.players)) out.players = d.players;
-      out.players = out.players.map(p => ({ id: String(p.id || newId()), name: String(p.name ?? ''), adv: Number(p.adv) || 0 }));
+      out.players = out.players.map(p => ({ id: String(p.id || newId()), name: String(p.name ?? ''), aff: String(p.aff ?? ''), adv: Number(p.adv) || 0 }));
       if (!Array.isArray(out.events)) out.events = [];
       if (!out.cfgs || typeof out.cfgs !== 'object') out.cfgs = {};
       out.timer = { ...d.timer, ...(out.timer || {}) };
@@ -310,12 +322,13 @@
           if (f.type === 'text') return `<label class="cfg-wide">${esc(f.label)}<input data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
           return `<label>${esc(f.label)}<input type="number" min="${f.min ?? ''}" data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
         }).join('');
-        if (document.activeElement !== $('bulkNames')) $('bulkNames').value = state.players.map(p => p.name).join('\n');
+        if (document.activeElement !== $('bulkNames')) $('bulkNames').value = state.players.map(p => p.aff ? `${p.name},${p.aff}` : p.name).join('\n');
         $('setPlayers').innerHTML = state.players.map((sp, i) => {
           const id = esc(sp.id);
           return `<div class="sp-row">
             <span class="p-seat">${i + 1}</span>
             <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
+            <input class="aff" data-aff-of="${id}" data-fkey="aff-${id}" value="${esc(sp.aff || '')}" placeholder="所属（例：〇〇大学3年）" />
             ${rule.usesAdv ? `<span class="muted">初期P</span><input class="adv" type="number" data-adv-of="${id}" data-fkey="adv-${id}" value="${esc(sp.adv || 0)}" />` : ''}
             <button data-act="up" data-id="${id}" ${i === 0 ? 'disabled' : ''}>↑</button>
             <button data-act="down" data-id="${id}" ${i === state.players.length - 1 ? 'disabled' : ''}>↓</button>
@@ -377,29 +390,54 @@
       $('dNow').textContent = g.ruleKey === 'triple7' || g.ruleKey === 'ninehundred' ? g.header : (g.over ? '終了' : g.header);
       $('dMsg').textContent = g.msg || '';
       const n = Math.max(g.players.length, 1);
-      const rows = n <= 6 ? 1 : n <= 14 ? 2 : 3;
+      const rows = n <= 14 ? 1 : 2;
       const cols = Math.ceil(n / rows);
       const grid = $('displayGrid');
+      // 列の幅は画面幅で決め、高さは名前プレートが縦長になる比率にする
       grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-      grid.innerHTML = g.players.map(p => {
+      grid.style.maxWidth = `${Math.min(96, cols * 11)}vw`;
+      grid.style.margin = '0 auto';
+      grid.style.width = '100%';
+      grid.innerHTML = g.players.map((p, i) => {
         const v = p.view;
+        const aff = (state.players[i] && state.players[i].aff) || '';
         const cls = [p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
-        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''}">${Array.from({ length: v.marks.max }, (_, i) => `<span class="${i < v.marks.used ? 'on' : ''}">×</span>`).join('')}</div>` : '';
-        const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, i) => `<span class="${i < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
+        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}</div>` : '';
+        const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, k) => `<span class="${k < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
         const badges = `<div class="d-badges">${(v.badges || []).map(b => `<span class="d-badge ${esc(b.cls)}">${esc(b.text)}</span>`).join('')}</div>`;
-        const status = p.status === 'win' ? `<div class="d-status">${g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order) + ' 勝ち抜け'}</div>`
-          : p.status === 'lose' ? '<div class="d-status">失格</div>' : '';
-        return `<div class="d-cell"><div class="d-card ${cls}">
-          <div class="d-rank">${p.rank}位</div>
-          <div class="d-name">${esc(p.name)}</div>
-          ${stars}
-          <div class="d-score">${esc(v.main)}</div>
-          ${(v.sub || []).map(s => `<div class="d-sub">${esc(s)}</div>`).join('')}
-          ${marks}${badges}${status}
+        // 文字数に合わせて、名前プレートに収まる大きさにする
+        const nameLen = Math.max(vlen(p.name), 2);
+        const nameSize = `min(${aff ? 52 : 66}cqw, ${56 / nameLen}cqh)`;
+        const affLen = Math.max(vlen(aff), 5);
+        const affSize = `min(20cqw, ${56 / affLen}cqh)`;
+        const scoreText = p.status === 'win' ? (g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order))
+          : p.status === 'lose' ? '失格' : v.main;
+        const st = String(scoreText);
+        const scoreSize = !/^-?\d+$/.test(st) ? 'style="font-size:min(10cqh, 32cqw)"' : st.length >= 3 ? 'style="font-size:min(13cqh, 36cqw)"' : '';
+        return `<div class="d-cell"><div class="d-col ${cls}">
+          <div class="d-plate">
+            <div class="d-rank">${p.rank}位</div>
+            <div class="d-namebox">
+              <div class="d-name" style="font-size:${nameSize}">${vtext(p.name)}</div>
+              ${aff ? `<div class="d-aff" style="font-size:${affSize}">${vtext(aff)}</div>` : ''}
+            </div>
+            ${badges}
+          </div>
+          <div class="d-scoreplate">
+            ${stars}
+            <div class="d-score" ${scoreSize}>${esc(scoreText)}</div>
+            ${p.status === 'active' ? (v.sub || []).map(t => `<div class="d-sub">${esc(t)}</div>`).join('') : ''}
+            ${p.status === 'active' ? marks : ''}
+          </div>
         </div></div>`;
       }).join('');
     }
+    // 縦書き用：1文字ずつ並べる。空白は小さな間、長音や波線は90度回す
+    const vchars = t => [...String(t).trim()].map(c => /\s/.test(c) ? ' ' : c).filter((c, i, a) => !(c === ' ' && a[i - 1] === ' '));
+    const vlen = t => vchars(t).reduce((n, c) => n + (c === ' ' ? 0.25 : 1), 0);
+    const vtext = t => vchars(t).map(c => c === ' ' ? '<span class="sp"></span>'
+      : /[ー－\-～〜~…―]/.test(c) ? `<span class="rot">${esc(c)}</span>` : `<span>${esc(c)}</span>`).join('');
     const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 
     // ================= タイマー =================
@@ -466,10 +504,11 @@
     // 名前などは入力確定時（Enter・欄から離れたとき）に反映する。日本語入力の途中で再描画しないため。
     $('setPlayers').addEventListener('change', e => {
       const t = e.target;
-      const id = t.dataset.nameOf || t.dataset.advOf;
+      const id = t.dataset.nameOf || t.dataset.affOf || t.dataset.advOf;
       const i = id ? findPlayer(id) : -1;
       if (i < 0) return;
       if (t.dataset.nameOf) state.players[i].name = t.value;
+      else if (t.dataset.affOf) state.players[i].aff = t.value.trim();
       else state.players[i].adv = Number(t.value) || 0;
       saveState();
     });
@@ -478,10 +517,12 @@
       saveState();
     };
     $('bulkApplyBtn').onclick = () => {
-      const names = $('bulkNames').value.split('\n').map(s => s.trim()).filter(Boolean);
-      if (!names.length) return;
-      // 既存のプレイヤーは座席順に名前だけ差し替え（記録はそのまま）。多ければ追加、少なければ末尾を削除。
-      state.players = names.map((name, i) => state.players[i] ? { ...state.players[i], name } : { id: newId(), name, adv: 0 });
+      // 1行に「名前,所属」（カンマ・タブ区切り。所属は省略可）
+      const rows = $('bulkNames').value.split('\n').map(s => s.trim()).filter(Boolean)
+        .map(line => { const [name, ...rest] = line.split(/[,，、\t]/); return { name: name.trim(), aff: rest.join(' ').trim() }; });
+      if (!rows.length) return;
+      // 既存のプレイヤーは座席順に名前と所属だけ差し替え（記録はそのまま）。多ければ追加、少なければ末尾を削除。
+      state.players = rows.map((r, i) => state.players[i] ? { ...state.players[i], ...r } : { id: newId(), ...r, adv: 0 });
       $('bulkNames').blur();
       saveState();
     };
