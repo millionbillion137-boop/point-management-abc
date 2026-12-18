@@ -339,6 +339,94 @@
     },
   };
 
+  // AQL（2チーム対抗）。座席順で 1〜N人目がチームA、N+1〜2N人目がチームBの1〜N番。
+  // 各番号のポイントの積がチーム得点。番号ごとに誤答を数え、規定回数目の誤答でその番号は解答権を失う。
+  // 相手チームの誰かが誤答すると、解答権を失った番号は「1回誤答した状態」で復活する。
+  const aqlN = g => Math.max(1, num(g.cfg.slots, 5));
+  RULES.aql = {
+    name: 'AQL（2チーム対抗）',
+    title: () => 'AQL',
+    usesSlots: false,
+    usesAdv: false,
+    teams: true,
+    defaults: { slots: 5, target: 200, maxQ: 40, lockFrom: 2, teamA: 'チームA', teamB: 'チームB' },
+    fields: [
+      { k: 'teamA', label: 'チームAの名前', type: 'text' },
+      { k: 'teamB', label: 'チームBの名前', type: 'text' },
+      { k: 'slots', label: '1チームの番号の数', min: 1 },
+      { k: 'target', label: '勝利の得点（以上）', min: 1 },
+      { k: 'maxQ', label: '問題数（0=制限なし）', min: 0 },
+      { k: 'lockFrom', label: '解答権を失う誤答（その番号の何回目から）', min: 1 },
+    ],
+    hint: c => `参加者の1〜${c.slots}人目が${c.teamA}、${c.slots + 1}〜${c.slots * 2}人目が${c.teamB}の1〜${c.slots}番です。1つの番号に2人いるときは名前欄に2人分を入れてください。`,
+    adjust: [],
+    init(p, c) {
+      const n = Math.max(1, num(c.slots, 5));
+      p.team = p.seed < n ? 0 : p.seed < n * 2 ? 1 : -1;
+      p.num = (p.seed % n) + 1;
+      p.pts = 1; p.wrongs = 0; p.locked = false;
+    },
+    canAnswer: (g, p) => p.team >= 0 && !p.locked,
+    members: (g, t) => g.players.filter(p => p.team === t),
+    score(g, t) { return this.members(g, t).reduce((a, p) => a * p.pts, 1); },
+    correct(g, p) { p.pts++; this.check(g, p); },
+    wrong(g, p) {
+      const lockFrom = Math.max(1, num(g.cfg.lockFrom, 2));
+      p.wrongs++;
+      p.pts = 1;
+      if (p.wrongs >= lockFrom) p.locked = true;
+      // 相手チームで解答権を失っている番号は、1回誤答した状態で復活
+      this.members(g, 1 - p.team).forEach(q => { if (q.locked) { q.locked = false; q.wrongs = lockFrom - 1; } });
+      this.check(g, p);
+    },
+    finish(g, winner, why) {
+      g.over = true;
+      g.winnerTeam = winner;
+      const names = [g.cfg.teamA, g.cfg.teamB];
+      g.players.forEach(p => { if (p.team >= 0) { p.status = winner < 0 ? 'active' : p.team === winner ? 'win' : 'lose'; } });
+      g.msg = winner < 0 ? `${why}　引き分け` : `${why}　${names[winner]} の勝利`;
+    },
+    check(g, p) {
+      if (g.over || p.team < 0) return;
+      const target = num(g.cfg.target, 200);
+      for (const t of [0, 1]) {
+        if (this.score(g, t) >= target) return this.finish(g, t, `${target}点到達`);
+      }
+      for (const t of [0, 1]) {
+        const m = this.members(g, t);
+        if (m.length && m.every(q => q.locked)) return this.finish(g, 1 - t, '全員が解答権を失った');
+      }
+    },
+    onQuestionEnd(g) {
+      const maxQ = num(g.cfg.maxQ, 40);
+      if (g.over || !maxQ || g.q <= maxQ) return;
+      const a = this.score(g, 0), b = this.score(g, 1);
+      this.finish(g, a > b ? 0 : b > a ? 1 : -1, `${maxQ}問終了`);
+    },
+    prepareCompare(g) {
+      g.teamScores = [this.score(g, 0), this.score(g, 1)];
+      g.teamNames = [g.cfg.teamA, g.cfg.teamB];
+      g.players.forEach(p => { p._team = p.team >= 0 ? g.teamScores[p.team] : -1; });
+    },
+    compare: (a, b) => b._team - a._team || a.seed - b.seed,
+    view(g, p) {
+      const lockFrom = Math.max(1, num(g.cfg.lockFrom, 2));
+      return {
+        main: p.pts,
+        label: p.team < 0 ? '—' : `${'AB'[p.team]}${p.num}`,
+        top: `${p.num}番`,
+        marks: { used: Math.min(p.wrongs, lockFrom), max: lockFrom },
+        badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : [],
+        dim: p.locked,
+      };
+    },
+    header(g) {
+      const maxQ = num(g.cfg.maxQ, 40);
+      if (g.over) return '試合終了';
+      return maxQ ? `第${Math.min(g.q, maxQ)}問 / ${maxQ}問` : `第${g.q}問`;
+    },
+  };
+
   // ---------- 設定 ----------
   function config(rule, saved) {
     const r = RULES[rule] || RULES.rentou;
