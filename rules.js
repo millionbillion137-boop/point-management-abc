@@ -1,0 +1,428 @@
+// クイズ形式ごとの得点計算。
+// 状態は「プレイヤー一覧 + 操作の記録（events）」だけを持ち、表示はそこから毎回計算し直す。
+// こうしておくと「元に戻す」は最後の記録を消すだけで済み、途中で数値設定を変えても正しく再計算される。
+(function (root) {
+  'use strict';
+
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+
+  // ---------- 共通の処理 ----------
+  function win(g, p) {
+    if (p.status !== 'active') return;
+    p.status = 'win';
+    p.order = ++g.winCount;
+  }
+  function lose(g, p) {
+    if (p.status !== 'active') return;
+    p.status = 'lose';
+    p.order = ++g.loseCount;
+  }
+  const active = g => g.players.filter(p => p.status === 'active');
+  const bySeed = (a, b) => a.seed - b.seed;
+
+  // 勝ち抜け枠が埋まったら終了。残りの人数が残り枠以下になったら、残り全員を判定基準の順で勝ち抜けにする。
+  function checkSlots(g) {
+    const slots = num(g.cfg.slots, 0);
+    if (!slots || g.over) return;
+    const wins = g.players.filter(p => p.status === 'win').length;
+    if (wins >= slots) { g.over = true; return; }
+    const rest = active(g);
+    const someoneLost = g.players.some(p => p.status === 'lose');
+    if (someoneLost && rest.length > 0 && rest.length <= slots - wins) {
+      rest.sort(g.rule.compare).forEach(p => win(g, p));
+      g.msg = '残り全員が勝ち抜け';
+      g.over = true;
+    }
+  }
+
+  // 誤答で失格になる回数の表示（0 = 制限なし）
+  const wrongMarks = (p, max) => (max > 0 ? { used: p.wrongs, max } : null);
+
+  // ---------- 各ルール ----------
+  const RULES = {};
+
+  RULES.rentou = {
+    name: '連答つき N○M×',
+    title: c => `連答つき ${c.target}○${c.maxWrong}×`,
+    usesSlots: true,
+    defaults: { target: 5, maxWrong: 2, correctPt: 1, chainPt: 2, slots: 5 },
+    fields: [
+      { k: 'target', label: '勝ち抜けポイント', min: 1 },
+      { k: 'maxWrong', label: '失格になる誤答数（0=なし）', min: 0 },
+      { k: 'correctPt', label: '正解のポイント', min: 0 },
+      { k: 'chainPt', label: '連答権ありで正解のポイント', min: 0 },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [['pts', 'ポイント'], ['wrongs', '誤答']],
+    init: (p, c) => { p.pts = p.adv; p.wrongs = 0; },
+    correct(g, p) {
+      const c = g.cfg;
+      if (g.chain === p.id) { p.pts += num(c.chainPt, 2); g.chain = null; }
+      else { p.pts += num(c.correctPt, 1); g.chain = p.id; }
+      this.check(g, p);
+    },
+    wrong(g, p) {
+      p.wrongs++;
+      if (g.chain === p.id) g.chain = null;
+      this.check(g, p);
+    },
+    check(g, p) {
+      const c = g.cfg;
+      if (p.pts >= num(c.target, 5)) win(g, p);
+      else if (c.maxWrong > 0 && p.wrongs >= c.maxWrong) lose(g, p);
+      if (p.status !== 'active' && g.chain === p.id) g.chain = null;
+    },
+    compare: (a, b) => b.pts - a.pts || a.wrongs - b.wrongs || bySeed(a, b),
+    view: (g, p) => ({
+      main: p.pts,
+      badges: g.chain === p.id ? [{ text: '連答権', cls: 'chain' }] : [],
+      marks: wrongMarks(p, num(g.cfg.maxWrong, 0)),
+    }),
+  };
+
+  RULES.updown = {
+    name: 'N up-down',
+    title: c => `${c.target} up-down`,
+    usesSlots: true,
+    defaults: { target: 10, maxWrong: 2, slots: 2 },
+    fields: [
+      { k: 'target', label: '勝ち抜けポイント', min: 1 },
+      { k: 'maxWrong', label: '失格になる誤答数（0=なし）', min: 0 },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [['pts', 'ポイント'], ['wrongs', '誤答']],
+    init: (p) => { p.pts = p.adv; p.wrongs = 0; },
+    correct(g, p) { p.pts++; this.check(g, p); },
+    wrong(g, p) { p.pts = 0; p.wrongs++; this.check(g, p); },
+    check(g, p) {
+      if (p.pts >= num(g.cfg.target, 10)) win(g, p);
+      else if (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong) lose(g, p);
+    },
+    compare: (a, b) => b.pts - a.pts || bySeed(a, b),
+    view: (g, p) => ({ main: p.pts, marks: wrongMarks(p, num(g.cfg.maxWrong, 0)) }),
+  };
+
+  RULES.freeze = {
+    name: 'Freeze N',
+    title: c => `Freeze ${c.target}`,
+    usesSlots: true,
+    defaults: { target: 10, restPer: 1, maxWrong: 0, wrongEnds: false, slots: 2 },
+    fields: [
+      { k: 'target', label: '勝ち抜けの正解数', min: 1 },
+      { k: 'restPer', label: '休み＝誤答回数 × この数', min: 0 },
+      { k: 'maxWrong', label: '失格になる誤答数（0=なし）', min: 0 },
+      { k: 'wrongEnds', label: '誤答したらその問題は終了（スルー不要）', type: 'bool' },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [['correct', '正解'], ['wrongs', '誤答'], ['rest', '休み']],
+    init: (p) => { p.correct = p.adv; p.wrongs = 0; p.rest = 0; p.skip = false; },
+    canAnswer: (g, p) => p.rest <= 0,
+    correct(g, p) { p.correct++; this.check(g, p); },
+    wrong(g, p) {
+      p.wrongs++;
+      p.rest = p.wrongs * num(g.cfg.restPer, 1);
+      p.skip = true;   // 誤答した問題そのものは休みに数えない
+      this.check(g, p);
+    },
+    wrongEndsQuestion: g => !!g.cfg.wrongEnds,
+    onQuestionEnd(g) {
+      g.players.forEach(p => {
+        if (p.skip) p.skip = false;
+        else if (p.rest > 0) p.rest--;
+      });
+    },
+    check(g, p) {
+      if (p.correct >= num(g.cfg.target, 10)) win(g, p);
+      else if (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong) lose(g, p);
+    },
+    compare: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs || bySeed(a, b),
+    view: (g, p) => ({
+      main: p.correct,
+      sub: [`誤答 ${p.wrongs}`],
+      badges: p.status === 'active' && p.rest > 0 ? [{ text: `休み ${p.rest}`, cls: 'rest' }] : [],
+      marks: wrongMarks(p, num(g.cfg.maxWrong, 0)),
+      frozen: p.status === 'active' && p.rest > 0,
+    }),
+  };
+
+  // 誤答時の×の数。「1,2,2,3,…」の n 番目が正解数 n のときの×。最後の値がそれ以降も続く。
+  function swedishTable(c) {
+    const t = String(c.table || '').split(/[,、\s]+/).map(Number).filter(n => Number.isFinite(n));
+    return t.length ? t : [1];
+  }
+  RULES.swedish = {
+    name: 'Swedish N',
+    title: c => `Swedish ${c.target}`,
+    usesSlots: true,
+    defaults: { target: 10, xLimit: 10, table: '1,2,2,3,3,3,4,4,4,4', slots: 2 },
+    fields: [
+      { k: 'target', label: '勝ち抜けの正解数', min: 1 },
+      { k: 'xLimit', label: '失格になる×の数', min: 1 },
+      { k: 'table', label: '誤答でつく×の数（正解数0,1,2,…の順。最後の値が以降も続く）', type: 'text' },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [['correct', '正解'], ['x', '×']],
+    init: (p) => { p.correct = p.adv; p.x = 0; },
+    correct(g, p) { p.correct++; this.check(g, p); },
+    wrong(g, p) {
+      const t = swedishTable(g.cfg);
+      p.x += t[Math.min(Math.max(p.correct, 0), t.length - 1)];
+      this.check(g, p);
+    },
+    check(g, p) {
+      if (p.correct >= num(g.cfg.target, 10)) win(g, p);
+      else if (p.x >= num(g.cfg.xLimit, 10)) lose(g, p);
+    },
+    compare: (a, b) => b.correct - a.correct || a.x - b.x || bySeed(a, b),
+    view: (g, p) => {
+      const t = swedishTable(g.cfg);
+      const next = t[Math.min(Math.max(p.correct, 0), t.length - 1)];
+      return {
+        main: p.correct,
+        sub: p.status === 'active' ? [`次の誤答 +${next}×`] : [],
+        marks: { used: Math.min(p.x, num(g.cfg.xLimit, 10)), max: num(g.cfg.xLimit, 10) },
+      };
+    },
+  };
+
+  RULES.nbyn = {
+    name: 'N by N',
+    title: c => `${c.wrongInit} by ${c.wrongInit}`,
+    usesSlots: true,
+    defaults: { wrongInit: 10, target: 100, maxWrong: 6, slots: 2 },
+    fields: [
+      { k: 'wrongInit', label: '誤答ポイントの初期値', min: 1 },
+      { k: 'target', label: '勝ち抜けの総合ポイント（以上）', min: 1 },
+      { k: 'maxWrong', label: '失格になる誤答数（0=誤答ポイント0で失格）', min: 0 },
+      { k: 'slots', label: '勝ち抜け人数（0=制限なし）', min: 0 },
+    ],
+    usesAdv: true,
+    adjust: [['correct', '正解P'], ['wrongs', '誤答']],
+    init: (p) => { p.correct = p.adv; p.wrongs = 0; },
+    wp: (g, p) => num(g.cfg.wrongInit, 10) - p.wrongs,
+    correct(g, p) { p.correct++; this.check(g, p); },
+    wrong(g, p) { p.wrongs++; this.check(g, p); },
+    check(g, p) {
+      const w = this.wp(g, p);
+      if (p.correct * w >= num(g.cfg.target, 100)) win(g, p);
+      else if (w <= 0 || (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong)) lose(g, p);
+    },
+    compare(a, b) { return b._total - a._total || bySeed(a, b); },
+    prepareCompare(g) { g.players.forEach(p => { p._total = p.correct * this.wp(g, p); }); },
+    view(g, p) {
+      const w = this.wp(g, p);
+      return {
+        main: p.correct * w,
+        sub: [`${p.correct} × ${w}`],
+        marks: wrongMarks(p, num(g.cfg.maxWrong, 0)),
+      };
+    },
+  };
+
+  // Nine Hundred（セット制タイムレース）。セットごとに正解・誤答のポイントと勝ち抜け・失格人数を決める。
+  const defaultSets = () => [
+    { o: 1, x: 1, win: 1, lose: 2 },
+    { o: 1, x: 2, win: 1, lose: 2 },
+    { o: 2, x: 2, win: 1, lose: 2 },
+  ];
+  function nhSet(g) {
+    const sets = Array.isArray(g.cfg.sets) && g.cfg.sets.length ? g.cfg.sets : defaultSets();
+    return sets[Math.min(g.set, sets.length - 1)];
+  }
+  RULES.ninehundred = {
+    name: 'Nine Hundred（セット制）',
+    title: () => 'Nine Hundred',
+    usesSlots: false,
+    hasSets: true,
+    defaults: { sets: defaultSets() },
+    fields: [{ k: 'sets', type: 'sets' }],
+    usesAdv: true,
+    adjust: [['pts', 'ポイント']],
+    init: (p) => { p.pts = p.adv; p.wrongs = 0; },
+    setCount: g => (Array.isArray(g.cfg.sets) && g.cfg.sets.length) || 3,
+    correct(g, p) { p.pts += num(nhSet(g).o, 1); },
+    wrong(g, p) { p.pts -= Math.abs(num(nhSet(g).x, 1)); p.wrongs++; },
+    check() {},
+    endSet(g) {
+      const s = nhSet(g);
+      const list = active(g).sort(this.compare);
+      const notes = [];
+      // 上位 s.win 名を勝ち抜け。ボーダー上の同点はプレーオフ（手動で決める）
+      const pick = (arr, n, label, fn) => {
+        if (n <= 0 || !arr.length) return [];
+        if (arr.length <= n) { arr.forEach(fn); return arr; }
+        const border = arr[n - 1].pts;
+        if (arr[n].pts !== border) { arr.slice(0, n).forEach(fn); return arr.slice(0, n); }
+        const above = arr.filter(p => (label === '勝ち抜け' ? p.pts > border : p.pts < border));
+        const tied = arr.filter(p => p.pts === border).sort(bySeed);
+        above.forEach(fn);
+        notes.push(`${label}${n - above.length}枠をプレーオフ: ${tied.map(p => p.name).join('・')}`);
+        return above.concat(tied);
+      };
+      const taken = pick(list, num(s.win, 1), '勝ち抜け', p => win(g, p));
+      const rest = list.filter(p => !taken.includes(p)).reverse();   // 下位から
+      pick(rest, Math.min(num(s.lose, 2), rest.length), '失格', p => lose(g, p));
+      g.msg = notes.join(' / ');
+      g.set++;
+      if (g.set >= this.setCount(g)) g.over = true;
+    },
+    compare: (a, b) => b.pts - a.pts || bySeed(a, b),
+    view: (g, p) => ({ main: p.pts }),
+    header(g) {
+      if (g.over) return `全${this.setCount(g)}セット終了`;
+      const s = nhSet(g);
+      return `第${g.set + 1}セット　正解 +${s.o} / 誤答 −${Math.abs(s.x)}`;
+    },
+  };
+
+  RULES.triple7 = {
+    name: 'トリプルセブン（セット先取）',
+    title: () => 'トリプルセブン',
+    usesSlots: false,
+    hasSets: true,
+    defaults: { setsToWin: 3, perSet: 7, wrongLimit: 3 },
+    fields: [
+      { k: 'setsToWin', label: '優勝に必要なセット数', min: 1 },
+      { k: 'perSet', label: 'セット獲得の正解数', min: 1 },
+      { k: 'wrongLimit', label: 'そのセットで失格になる誤答数（0=なし）', min: 0 },
+    ],
+    usesAdv: false,
+    adjust: [['sets', 'セット'], ['correct', '正解'], ['wrongs', '誤答']],
+    init: (p) => { p.sets = 0; p.correct = 0; p.wrongs = 0; p.setOut = false; },
+    canAnswer: (g, p) => !g.setDone && !p.setOut,
+    setWin(g, p) {
+      p.sets++;
+      g.setDone = true;
+      g.msg = `${p.name} が第${g.set + 1}セット獲得`;
+      if (p.sets >= num(g.cfg.setsToWin, 3)) {
+        win(g, p);
+        g.msg = `${p.name} 優勝`;
+        g.over = true;
+      }
+    },
+    correct(g, p) { p.correct++; this.check(g, p); },
+    wrong(g, p) { p.wrongs++; this.check(g, p); },
+    check(g, p) {
+      if (g.setDone) return;
+      if (p.correct >= num(g.cfg.perSet, 7)) { this.setWin(g, p); return; }
+      if (g.cfg.wrongLimit > 0 && p.wrongs >= g.cfg.wrongLimit) p.setOut = true;
+      const left = active(g).filter(q => !q.setOut);
+      if (left.length === 1 && g.players.length > 1) this.setWin(g, left[0]);
+      else if (left.length === 0) { g.setDone = true; g.msg = `第${g.set + 1}セットは獲得者なし`; }
+    },
+    endSet(g) {
+      if (g.over) return;
+      g.set++;
+      g.setDone = false;
+      g.msg = '';
+      g.players.forEach(p => { p.correct = 0; p.wrongs = 0; p.setOut = false; });
+    },
+    compare: (a, b) => b.sets - a.sets || b.correct - a.correct || bySeed(a, b),
+    view: (g, p) => ({
+      main: p.correct,
+      stars: { got: p.sets, max: num(g.cfg.setsToWin, 3) },
+      marks: wrongMarks(p, num(g.cfg.wrongLimit, 0)),
+      badges: p.setOut && p.status === 'active' ? [{ text: 'このセット失格', cls: 'out' }] : [],
+      dim: p.setOut,
+    }),
+    header(g) {
+      if (g.over) return '試合終了';
+      return `第${g.set + 1}セット` + (g.setDone ? '（終了）' : '');
+    },
+  };
+
+  // ---------- 設定 ----------
+  function config(rule, saved) {
+    const r = RULES[rule] || RULES.rentou;
+    const c = { ...JSON.parse(JSON.stringify(r.defaults)), ...(saved || {}) };
+    r.fields.forEach(f => {
+      if (!f.type) c[f.k] = Math.max(f.min ?? -Infinity, Math.round(num(c[f.k], r.defaults[f.k])));
+    });
+    return c;
+  }
+  function title(rule, cfg) { const r = RULES[rule] || RULES.rentou; return r.title(config(rule, cfg)); }
+
+  // ---------- 記録から現在の状況を計算 ----------
+  // state: { rule, cfgs: { [rule]: {...} }, players: [{id, name, adv}], events: [...] }
+  function compute(state) {
+    const ruleKey = RULES[state.rule] ? state.rule : 'rentou';
+    const rule = RULES[ruleKey];
+    const cfg = config(ruleKey, state.cfgs && state.cfgs[ruleKey]);
+    const g = {
+      rule, ruleKey, cfg, q: 1, set: 0, over: false, msg: '', chain: null, setDone: false,
+      winCount: 0, loseCount: 0, players: [], byId: {},
+    };
+    (state.players || []).forEach((sp, i) => {
+      const p = { id: sp.id, name: sp.name || '', seed: i, adv: rule.usesAdv ? num(sp.adv, 0) : 0, status: 'active', order: 0 };
+      rule.init(p, cfg);
+      g.players.push(p);
+      g.byId[p.id] = p;
+    });
+    const endQuestion = () => { g.q++; if (rule.onQuestionEnd) rule.onQuestionEnd(g); };
+    const canAnswer = p => p && !g.over && p.status === 'active' && (!rule.canAnswer || rule.canAnswer(g, p));
+
+    (state.events || []).forEach(e => {
+      const p = e.p != null ? g.byId[e.p] : null;
+      if (!rule.hasSets) g.msg = '';
+      switch (e.t) {
+        case 'o':
+          if (!canAnswer(p)) return;
+          rule.correct(g, p);
+          endQuestion();
+          break;
+        case 'x':
+          if (!canAnswer(p)) return;
+          rule.wrong(g, p);
+          if (rule.wrongEndsQuestion && rule.wrongEndsQuestion(g)) endQuestion();
+          break;
+        case 'thru':
+          if (g.over) return;
+          endQuestion();
+          break;
+        case 'set':
+          if (rule.endSet && !g.over) { rule.endSet(g); g.q = 1; }
+          break;
+        case 'adj': {
+          if (!p || !rule.adjust.some(a => a[0] === e.f)) return;
+          p[e.f] = num(p[e.f], 0) + num(e.d, 0);
+          if (p.status === 'active') rule.check(g, p);
+          break;
+        }
+        case 'st':
+          if (!p || p.status === e.s) return;
+          p.status = 'active';
+          p.order = 0;
+          if (e.s === 'win') win(g, p);
+          else if (e.s === 'lose') lose(g, p);
+          else g.over = false;   // 手動で解答席に戻したら続行
+          break;
+        default:
+          return;
+      }
+      if (rule.prepareCompare) rule.prepareCompare(g);
+      if (rule.usesSlots) checkSlots(g);
+    });
+    if (rule.prepareCompare) rule.prepareCompare(g);
+
+    // 順位：勝ち抜けた順 → 残っている人（判定基準の順） → 失格した人（後に失格した人が上）
+    const winners = g.players.filter(p => p.status === 'win').sort((a, b) => a.order - b.order);
+    const alive = active(g).sort(rule.compare);
+    const losers = g.players.filter(p => p.status === 'lose').sort((a, b) => b.order - a.order || rule.compare(a, b));
+    [...winners, ...alive, ...losers].forEach((p, i) => { p.rank = i + 1; });
+    g.players.forEach(p => {
+      p.view = rule.view(g, p);
+      p.canAnswer = canAnswer(p);
+    });
+    g.title = rule.title(cfg);
+    g.header = rule.header ? rule.header(g) : `第${g.q}問`;
+    return g;
+  }
+
+  const api = { RULES, compute, config, title, swedishTable };
+  root.QuizRules = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

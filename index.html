@@ -3,38 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>得点管理（土台）</title>
+  <title>クイズ得点表示</title>
   <!-- サーバー同期が使えないときの予備（直接接続）用 -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="rules.js"></script>
   <style>
-    /* デザインは仮。差し替える前提で最小限だけ */
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f4; color: #222; }
-    button { font: inherit; padding: .4em .9em; cursor: pointer; }
-    .muted { color: #777; font-size: .9rem; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #eef0f4; color: #1d2330; }
+    button { font: inherit; padding: .45em .9em; cursor: pointer; border: 1px solid #c5cad6; border-radius: 8px; background: #fff; color: inherit; }
+    button:disabled { opacity: .35; cursor: default; }
+    input, select, textarea { font: inherit; padding: .35em .5em; border: 1px solid #c5cad6; border-radius: 6px; background: #fff; }
+    .muted { color: #6b7280; font-size: .88rem; }
 
     /* ルームID入力 */
     .room-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 100; }
-    .room-box { background: #fff; padding: 24px; border-radius: 10px; width: min(92vw, 360px); display: grid; gap: 10px; text-align: center; }
+    .room-box { background: #fff; padding: 24px; border-radius: 12px; width: min(92vw, 360px); display: grid; gap: 10px; text-align: center; }
     .room-box input { font-size: 2rem; text-align: center; letter-spacing: .3em; padding: .2em; }
     .room-msg { min-height: 1.2em; }
 
-    /* 得点管理画面 */
-    #controlView { max-width: 720px; margin: 0 auto; padding: 16px; }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-    .player { display: flex; align-items: center; gap: 8px; background: #fff; padding: 8px; border-radius: 8px; margin-bottom: 8px; }
-    .player input { flex: 1; min-width: 0; padding: .3em; }
-    .player .score { width: 3em; text-align: center; font-size: 1.4rem; font-weight: bold; }
+    /* ================= 得点管理画面 ================= */
+    #controlView { max-width: 860px; margin: 0 auto; padding: 12px 12px 60px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .panel { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .panel > summary { cursor: pointer; font-weight: 700; }
+    .panel h2 { font-size: 1rem; margin: 0 0 8px; }
+    .cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; margin-top: 10px; }
+    .cfg-grid label { display: grid; gap: 3px; font-size: .85rem; color: #4b5563; }
+    .cfg-grid label.check { display: flex; align-items: center; gap: 6px; }
+    .cfg-grid input[type=number] { width: 100%; font-size: 1.05rem; }
+    .cfg-wide { grid-column: 1 / -1; }
+    .sets-table { border-collapse: collapse; font-size: .9rem; }
+    .sets-table th, .sets-table td { border: 1px solid #dde1e8; padding: 3px 6px; text-align: center; }
+    .sets-table td { white-space: nowrap; }
+    .cfg-grid .sets-table input { width: 4.2em; text-align: center; }
+    .progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
+    .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
+    .msg:empty { display: none; }
+    .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+    .timer-ctl .t { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; min-width: 4.2em; }
+    .timer-ctl input { width: 4.5em; }
 
-    /* 表示画面 */
-    #displayView { display: none; position: fixed; inset: 0; background: #111; color: #fff; padding: 4vh 4vw; }
+    .player { background: #fff; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); border-left: 6px solid transparent; }
+    .player.win { border-left-color: #e11d48; background: #fff1f3; }
+    .player.lose { border-left-color: #6b7280; background: #f1f2f4; }
+    .player.cannot .ox { opacity: .35; }
+    .p-main { display: flex; align-items: center; gap: 8px; }
+    .p-seat { width: 1.6em; text-align: center; color: #6b7280; font-weight: 700; }
+    .p-name { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 600; }
+    .p-info { display: flex; flex-direction: column; align-items: flex-end; min-width: 5.5em; }
+    .p-val { font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .p-sub { font-size: .78rem; color: #6b7280; text-align: right; }
+    .p-sub .tag { display: inline-block; padding: 0 .4em; border-radius: 4px; background: #fde68a; color: #78350f; margin-left: 3px; }
+    .p-sub .tag.rest { background: #bfdbfe; color: #1e3a8a; }
+    .p-sub .tag.st-win { background: #e11d48; color: #fff; }
+    .p-sub .tag.st-lose { background: #6b7280; color: #fff; }
+    .ox { width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
+    .ox.o { color: #dc2626; border-color: #fca5a5; }
+    .ox.x { color: #2563eb; border-color: #93c5fd; }
+    .gear { padding: .3em .5em; }
+    .p-adj { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d1d5db; gap: 8px 14px; flex-wrap: wrap; align-items: center; font-size: .9rem; }
+    .player.open .p-adj { display: flex; }
+    .p-adj .grp { display: flex; align-items: center; gap: 4px; }
+    .p-adj input.nm { width: 11em; }
+    .p-adj input.adv { width: 4em; }
+    .p-adj button { padding: .25em .6em; }
+    .bulk { width: 100%; min-height: 6em; }
+
+    /* ================= 表示画面 ================= */
+    #displayView { display: none; position: fixed; inset: 0; background: radial-gradient(ellipse at top, #1b2440, #070a14 70%); color: #fff; padding: 2.5vh 2vw; overflow: hidden; }
     body.display-mode #controlView { display: none; }
-    body.display-mode #displayView { display: flex; flex-direction: column; }
-    .d-row { flex: 1; display: flex; gap: 2vw; align-items: stretch; }
-    .d-card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #222; border-radius: 1vw; }
-    .d-name { font-size: 4vh; }
-    .d-score { font-size: 14vh; font-weight: bold; }
-    #exitDisplayBtn { align-self: flex-end; margin-bottom: 2vh; opacity: .6; }
+    body.display-mode #displayView { display: flex; flex-direction: column; gap: 1.6vh; }
+    .d-head { display: flex; align-items: baseline; gap: 2vw; }
+    .d-title { font-size: 5vh; font-weight: 800; letter-spacing: .04em; }
+    .d-now { font-size: 3.2vh; color: #a5b4fc; }
+    .d-timer { margin-left: auto; font-size: 6vh; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .d-timer.low { color: #f87171; }
+    .d-timer:empty { display: none; }
+    .d-msg { font-size: 3vh; color: #fcd34d; min-height: 0; }
+    .d-msg:empty { display: none; }
+    .d-grid { flex: 1; display: grid; gap: 1.2vw; min-height: 0; }
+    .d-cell { container-type: size; min-height: 0; min-width: 0; }
+    .d-card { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      background: linear-gradient(#24304f, #141b30); border: 2px solid #34406a; border-radius: 1.2vw; padding: 3cqh 4cqw; overflow: hidden; min-height: 0; }
+    .d-rank { position: absolute; top: 2cqh; left: 4cqw; font-size: min(6.5cqh, 9cqw); color: #94a3b8; font-weight: 700; }
+    .d-name { font-size: min(11cqh, 15cqw); font-weight: 700; text-align: center; line-height: 1.15; margin-top: 8cqh; word-break: break-all; }
+    .d-score { font-size: min(36cqh, 48cqw); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .d-sub { font-size: min(8cqh, 11cqw); color: #cbd5e1; text-align: center; }
+    .d-marks, .d-stars { display: flex; gap: 2cqw; justify-content: center; flex-wrap: wrap; }
+    .d-marks span { width: min(9cqh, 12cqw); height: min(9cqh, 12cqw); border-radius: 50%; border: .5cqh solid #64748b; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(7cqh, 9cqw); color: transparent; }
+    .d-marks span.on { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .d-marks.many span { width: min(6cqh, 7cqw); height: min(6cqh, 7cqw); font-size: 0; border-width: .4cqh; }
+    .d-stars span { font-size: min(10cqh, 14cqw); color: #475569; line-height: 1; }
+    .d-stars span.on { color: #fbbf24; }
+    .d-badges { display: flex; gap: 2cqw; justify-content: center; min-height: min(9cqh, 12cqw); }
+    .d-badge { font-size: min(7cqh, 10cqw); font-weight: 800; padding: .1em .6em; border-radius: 99px; background: #facc15; color: #422006; }
+    .d-badge.rest { background: #60a5fa; color: #0b1a3a; }
+    .d-badge.out { background: #64748b; color: #fff; }
+    .d-card.chain { border-color: #facc15; box-shadow: 0 0 2.5vw rgba(250,204,21,.45) inset; }
+    .d-card.frozen { background: linear-gradient(#1e3a5f, #0f1f38); border-color: #60a5fa; }
+    .d-card.dim { opacity: .55; }
+    .d-card.win { background: linear-gradient(#b91c1c, #7f1d1d); border-color: #fca5a5; }
+    .d-card.lose { background: #1f2430; border-color: #2c3240; color: #6b7280; }
+    .d-card.lose .d-score { color: #4b5563; }
+    .d-status { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-weight: 900; font-size: min(10cqh, 13cqw); padding: 1cqh 0; letter-spacing: .1em; }
+    .d-card.win .d-status { background: rgba(255,255,255,.95); color: #b91c1c; }
+    .d-card.lose .d-status { background: #374151; color: #d1d5db; }
+    #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
+    #exitDisplayBtn:hover { opacity: .8; }
   </style>
 </head>
 <body>
@@ -42,7 +118,7 @@
   <div id="roomOverlay" class="room-overlay">
     <div class="room-box">
       <div><b>ルームIDを入力</b></div>
-      <div class="muted">PCとスマホで同じ4桁の数字を入力してください</div>
+      <div class="muted">操作する端末と表示する端末で同じ4桁の数字を入力してください</div>
       <input id="overlayRoomInput" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" />
       <button id="overlayConnectBtn">接続する</button>
       <div id="overlayMsg" class="muted room-msg"></div>
@@ -61,40 +137,97 @@
       <button id="roomBtn">ルーム変更</button>
       <button id="displayModeBtn">表示画面へ</button>
     </div>
+
+    <details class="panel" id="rulePanel">
+      <summary>ルール設定：<span id="ruleSummary"></span></summary>
+      <div class="cfg-grid">
+        <label>形式
+          <select id="ruleSelect"></select>
+        </label>
+        <label>表示するタイトル（空欄なら自動）
+          <input id="titleInput" data-fkey="title" placeholder="例：準決勝" />
+        </label>
+      </div>
+      <div class="cfg-grid" id="cfgFields"></div>
+      <div class="cfg-grid">
+        <label class="cfg-wide">参加者の名前を一括入力（1行に1人。座席順）
+          <textarea id="bulkNames" class="bulk" data-fkey="bulk"></textarea>
+        </label>
+        <div class="cfg-wide"><button id="bulkApplyBtn">名前を反映（人数もこれに合わせる）</button></div>
+      </div>
+    </details>
+
+    <div class="panel">
+      <div class="progress">
+        <span class="now" id="nowLabel"></span>
+        <button id="thruBtn">スルー</button>
+        <button id="setBtn" style="display:none">セット終了</button>
+        <button id="undoBtn">↶ 元に戻す</button>
+        <button id="resetBtn">最初から</button>
+      </div>
+      <div class="msg" id="msgLabel"></div>
+      <div class="timer-ctl">
+        <span class="muted">タイマー</span>
+        <span class="t" id="timerLabel">--:--</span>
+        <input id="timerMin" type="number" min="0" step="0.5" data-fkey="timerMin" title="分" /> <span class="muted">分</span>
+        <button id="timerStartBtn">スタート</button>
+        <button id="timerResetBtn">リセット</button>
+      </div>
+    </div>
+
     <div id="playerList"></div>
     <div class="bar">
       <button id="addPlayerBtn">＋ プレイヤー追加</button>
-      <button id="resetBtn">得点リセット</button>
+      <span class="muted">⚙ で名前・座席・手動調整</span>
     </div>
   </div>
 
   <!-- 表示画面 -->
   <div id="displayView">
+    <div class="d-head">
+      <div class="d-title" id="dTitle"></div>
+      <div class="d-now" id="dNow"></div>
+      <div class="d-timer" id="dTimer"></div>
+    </div>
+    <div class="d-msg" id="dMsg"></div>
+    <div class="d-grid" id="displayGrid"></div>
     <button id="exitDisplayBtn">操作画面へ戻る</button>
-    <div class="d-row" id="displayRow"></div>
   </div>
 
   <script>
+    const QR = window.QuizRules;
     // ================= 状態 =================
-    // 端末間で共有するのは state だけ。ルールを足すときはここに項目を追加する。
-    const STORAGE_KEY = 'scoreapp_state_v1';
+    // 端末間で共有するのは state だけ。得点そのものは持たず、操作の記録（events）から毎回計算する。
+    const STORAGE_KEY = 'scoreapp_state_v2';
     const ROOM_KEY = 'scoreapp_last_room';
+    const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const defaultState = () => ({
-      players: [
-        { id: 'p1', name: 'プレイヤーA', score: 0 },
-        { id: 'p2', name: 'プレイヤーB', score: 0 },
-        { id: 'p3', name: 'プレイヤーC', score: 0 }
-      ]
+      rule: 'rentou',
+      cfgs: {},          // 形式ごとの数値設定（形式を切り替えても残る）
+      title: '',
+      players: ['A', 'B', 'C', 'D', 'E'].map((c, i) => ({ id: 'p' + (i + 1), name: 'プレイヤー' + c, adv: 0 })),
+      events: [],        // {t:'o'|'x', p} 正解・誤答 / {t:'thru'} / {t:'set'} / {t:'adj', p, f, d} / {t:'st', p, s}
+      timer: { min: 0, endsAt: null, leftMs: null },
     });
-
+    function normalize(s) {
+      const d = defaultState();
+      const out = { ...d, ...(s && typeof s === 'object' ? s : {}) };
+      if (!Array.isArray(out.players)) out.players = d.players;
+      out.players = out.players.map(p => ({ id: String(p.id || newId()), name: String(p.name ?? ''), adv: Number(p.adv) || 0 }));
+      if (!Array.isArray(out.events)) out.events = [];
+      if (!out.cfgs || typeof out.cfgs !== 'object') out.cfgs = {};
+      out.timer = { ...d.timer, ...(out.timer || {}) };
+      return out;
+    }
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+        if (raw) return normalize(JSON.parse(raw));
       } catch (e) {}
       return defaultState();
     }
     let state = loadState();
+    let game = null;   // state から計算した現在の状況
 
     // 状態を変えたら必ずこれを呼ぶ（保存 → 画面更新 → 他の端末へ送信）
     function saveState(broadcast = true) {
@@ -105,68 +238,280 @@
 
     // ================= 画面描画 =================
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const $ = id => document.getElementById(id);
+    const openAdj = new Set();   // ⚙ を開いているプレイヤー（端末ごと）
 
     function render() {
+      game = QR.compute(state);
       if (document.body.classList.contains('display-mode')) renderDisplay();
       else renderControl();
+      renderTimer();
+    }
+
+    // 入力中の欄は再描画しても値とフォーカスを保つ
+    function keepFocus(fn) {
+      const a = document.activeElement;
+      const key = a && a.dataset && a.dataset.fkey;
+      const val = key ? a.value : null;
+      const sel = key && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
+      fn();
+      if (!key) return;
+      const el = document.querySelector(`[data-fkey="${CSS.escape(key)}"]`);
+      if (!el) return;
+      el.value = val;
+      el.focus();
+      if (sel) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} }
+    }
+
+    const statusTag = p => p.status === 'win' ? `<span class="tag st-win">勝ち抜け${p.order}</span>`
+      : p.status === 'lose' ? '<span class="tag st-lose">失格</span>' : '';
+    function subText(p) {
+      const v = p.view;
+      const parts = [];
+      (v.sub || []).forEach(s => parts.push(esc(s)));
+      if (v.marks) parts.push(`${game.ruleKey === 'swedish' ? '×' : '誤答'} ${v.marks.used}/${v.marks.max}`);
+      if (v.stars) parts.push(`セット ${v.stars.got}`);
+      (v.badges || []).forEach(b => parts.push(`<span class="tag ${esc(b.cls)}">${esc(b.text)}</span>`));
+      return parts.join('　') + ' ' + statusTag(p);
     }
 
     function renderControl() {
-      const list = document.getElementById('playerList');
-      // 再描画しても、入力中の名前欄のフォーカスは保持する
-      const focused = document.activeElement && document.activeElement.dataset.nameOf;
-      const typing = focused ? document.activeElement.value : '';
-      list.innerHTML = state.players.map(p => `
-        <div class="player">
-          <input data-name-of="${esc(p.id)}" value="${esc(p.name)}" />
-          <button data-act="minus" data-id="${esc(p.id)}">−</button>
-          <span class="score">${p.score}</span>
-          <button data-act="plus" data-id="${esc(p.id)}">＋</button>
-          <button data-act="del" data-id="${esc(p.id)}">削除</button>
-        </div>`).join('');
-      if (focused) {
-        const el = list.querySelector(`[data-name-of="${CSS.escape(focused)}"]`);
-        if (el) { el.value = typing; el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-      }
+      const g = game;
+      const rule = g.rule;
+      keepFocus(() => {
+        // ルール設定
+        $('ruleSummary').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
+        const sel = $('ruleSelect');
+        if (!sel.options.length) sel.innerHTML = Object.entries(QR.RULES).map(([k, r]) => `<option value="${k}">${esc(r.name)}</option>`).join('');
+        sel.value = g.ruleKey;
+        $('titleInput').value = state.title || '';
+        $('cfgFields').innerHTML = rule.fields.map(f => {
+          if (f.type === 'sets') return setsTable(g.cfg.sets);
+          if (f.type === 'bool') return `<label class="check"><input type="checkbox" data-cfg="${f.k}" ${g.cfg[f.k] ? 'checked' : ''}/> ${esc(f.label)}</label>`;
+          if (f.type === 'text') return `<label class="cfg-wide">${esc(f.label)}<input data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
+          return `<label>${esc(f.label)}<input type="number" min="${f.min ?? ''}" data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
+        }).join('');
+        if (document.activeElement !== $('bulkNames')) $('bulkNames').value = state.players.map(p => p.name).join('\n');
+
+        // 進行
+        $('nowLabel').textContent = g.over ? `${g.header}　（終了）` : g.header;
+        $('msgLabel').textContent = g.msg || '';
+        $('setBtn').style.display = rule.hasSets ? '' : 'none';
+        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : 'セット終了（勝ち抜け・失格を判定）';
+        $('setBtn').disabled = g.over;
+        $('thruBtn').style.display = rule.hasSets && g.ruleKey === 'triple7' ? 'none' : '';
+        $('undoBtn').disabled = !state.events.length;
+        $('timerMin').value = state.timer.min || '';
+
+        // プレイヤー
+        $('playerList').innerHTML = g.players.map((p, i) => {
+          const id = esc(p.id);
+          const adj = rule.adjust.map(([f, label]) => `
+            <span class="grp">${esc(label)}
+              <button data-act="adj" data-f="${f}" data-d="-1" data-id="${id}">−</button>
+              <button data-act="adj" data-f="${f}" data-d="1" data-id="${id}">＋</button></span>`).join('');
+          return `
+          <div class="player ${p.status} ${p.canAnswer || p.status !== 'active' ? '' : 'cannot'} ${openAdj.has(p.id) ? 'open' : ''}">
+            <div class="p-main">
+              <span class="p-seat">${i + 1}</span>
+              <span class="p-name">${esc(p.name) || '<span class="muted">（名前なし）</span>'}</span>
+              <span class="p-info"><span class="p-val">${esc(p.view.main)}</span><span class="p-sub">${subText(p)}</span></span>
+              <button class="ox o" data-act="o" data-id="${id}" ${p.canAnswer ? '' : 'disabled'}>○</button>
+              <button class="ox x" data-act="x" data-id="${id}" ${p.canAnswer ? '' : 'disabled'}>×</button>
+              <button class="gear" data-act="gear" data-id="${id}">⚙</button>
+            </div>
+            <div class="p-adj">
+              <span class="grp">名前 <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(p.name)}" /></span>
+              ${rule.usesAdv ? `<span class="grp">初期ポイント <input class="adv" type="number" data-adv-of="${id}" data-fkey="adv-${id}" value="${esc(state.players[i].adv || 0)}" /></span>` : ''}
+              <span class="grp">座席 <button data-act="up" data-id="${id}">↑</button><button data-act="down" data-id="${id}">↓</button></span>
+              ${adj}
+              <span class="grp">状態
+                <button data-act="st" data-s="active" data-id="${id}">解答中</button>
+                <button data-act="st" data-s="win" data-id="${id}">勝ち抜け</button>
+                <button data-act="st" data-s="lose" data-id="${id}">失格</button></span>
+              <button data-act="del" data-id="${id}">削除</button>
+            </div>
+          </div>`;
+        }).join('');
+      });
+    }
+
+    function setsTable(sets) {
+      const rows = (sets || []).map((s, i) => `
+        <tr><td>第${i + 1}セット</td>
+          <td>+<input type="number" data-set="${i}" data-sk="o" data-fkey="set-${i}-o" value="${esc(s.o)}" /></td>
+          <td>−<input type="number" data-set="${i}" data-sk="x" data-fkey="set-${i}-x" value="${esc(Math.abs(s.x))}" /></td>
+          <td><input type="number" min="0" data-set="${i}" data-sk="win" data-fkey="set-${i}-win" value="${esc(s.win)}" />名</td>
+          <td><input type="number" min="0" data-set="${i}" data-sk="lose" data-fkey="set-${i}-lose" value="${esc(s.lose)}" />名</td></tr>`).join('');
+      return `<div class="cfg-wide"><table class="sets-table">
+        <tr><th></th><th>正解</th><th>誤答</th><th>上位 勝ち抜け</th><th>下位 失格</th></tr>${rows}</table>
+        <div style="margin-top:6px"><button data-act="setAdd">セットを追加</button> <button data-act="setDel">最後のセットを削除</button></div></div>`;
     }
 
     function renderDisplay() {
-      document.getElementById('displayRow').innerHTML = state.players.map(p => `
-        <div class="d-card">
+      const g = game;
+      $('dTitle').textContent = state.title || g.title;
+      $('dNow').textContent = g.ruleKey === 'triple7' || g.ruleKey === 'ninehundred' ? g.header : (g.over ? '終了' : g.header);
+      $('dMsg').textContent = g.msg || '';
+      const n = Math.max(g.players.length, 1);
+      const rows = n <= 6 ? 1 : n <= 14 ? 2 : 3;
+      const cols = Math.ceil(n / rows);
+      const grid = $('displayGrid');
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      grid.innerHTML = g.players.map(p => {
+        const v = p.view;
+        const cls = [p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
+        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''}">${Array.from({ length: v.marks.max }, (_, i) => `<span class="${i < v.marks.used ? 'on' : ''}">×</span>`).join('')}</div>` : '';
+        const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, i) => `<span class="${i < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
+        const badges = `<div class="d-badges">${(v.badges || []).map(b => `<span class="d-badge ${esc(b.cls)}">${esc(b.text)}</span>`).join('')}</div>`;
+        const status = p.status === 'win' ? `<div class="d-status">${g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order) + ' 勝ち抜け'}</div>`
+          : p.status === 'lose' ? '<div class="d-status">失格</div>' : '';
+        return `<div class="d-cell"><div class="d-card ${cls}">
+          <div class="d-rank">${p.rank}位</div>
           <div class="d-name">${esc(p.name)}</div>
-          <div class="d-score">${p.score}</div>
-        </div>`).join('');
+          ${stars}
+          <div class="d-score">${esc(v.main)}</div>
+          ${(v.sub || []).map(s => `<div class="d-sub">${esc(s)}</div>`).join('')}
+          ${marks}${badges}${status}
+        </div></div>`;
+      }).join('');
     }
+    const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 
-    // ================= 操作（仮のルール：＋1 / −1） =================
-    document.getElementById('playerList').addEventListener('click', e => {
+    // ================= タイマー =================
+    // 動いている間は終了時刻（endsAt）だけを共有する。止めたら残り時間（leftMs）を持つ。
+    function timerLeft() {
+      const t = state.timer;
+      if (t.endsAt) return Math.max(0, t.endsAt - Date.now());
+      if (t.leftMs != null) return t.leftMs;
+      return t.min > 0 ? t.min * 60000 : null;
+    }
+    const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    function renderTimer() {
+      const ms = timerLeft();
+      const text = ms == null ? '' : (ms === 0 ? 'TIME UP' : fmt(ms));
+      $('timerLabel').textContent = text || '--:--';
+      $('timerStartBtn').textContent = state.timer.endsAt ? 'ストップ' : 'スタート';
+      const d = $('dTimer');
+      d.textContent = text;
+      d.classList.toggle('low', ms != null && ms <= 30000);
+    }
+    setInterval(renderTimer, 250);
+    $('timerStartBtn').onclick = () => {
+      const t = state.timer;
+      if (t.endsAt) { t.leftMs = Math.max(0, t.endsAt - Date.now()); t.endsAt = null; }
+      else {
+        const left = timerLeft();
+        if (!left) return;
+        t.endsAt = Date.now() + left;
+        t.leftMs = null;
+      }
+      saveState();
+    };
+    $('timerResetBtn').onclick = () => { state.timer.endsAt = null; state.timer.leftMs = null; saveState(); };
+    $('timerMin').addEventListener('change', e => {
+      state.timer.min = Math.max(0, Number(e.target.value) || 0);
+      state.timer.endsAt = null; state.timer.leftMs = null;
+      saveState();
+    });
+
+    // ================= 操作 =================
+    const addEvent = e => { state.events.push(e); saveState(); };
+    const findPlayer = id => state.players.findIndex(x => x.id === id);
+
+    $('playerList').addEventListener('click', e => {
       const b = e.target.closest('button[data-act]');
       if (!b) return;
-      const p = state.players.find(x => x.id === b.dataset.id);
-      if (!p) return;
-      if (b.dataset.act === 'plus') p.score += 1;
-      else if (b.dataset.act === 'minus') p.score -= 1;
-      else if (b.dataset.act === 'del') state.players = state.players.filter(x => x !== p);
+      const id = b.dataset.id;
+      const i = findPlayer(id);
+      if (i < 0) return;
+      switch (b.dataset.act) {
+        case 'o': case 'x': addEvent({ t: b.dataset.act, p: id }); break;
+        case 'adj': addEvent({ t: 'adj', p: id, f: b.dataset.f, d: Number(b.dataset.d) }); break;
+        case 'st': addEvent({ t: 'st', p: id, s: b.dataset.s }); break;
+        case 'gear': openAdj.has(id) ? openAdj.delete(id) : openAdj.add(id); render(); break;
+        case 'up': case 'down': {
+          const j = b.dataset.act === 'up' ? i - 1 : i + 1;
+          if (j < 0 || j >= state.players.length) return;
+          [state.players[i], state.players[j]] = [state.players[j], state.players[i]];
+          saveState(); break;
+        }
+        case 'del':
+          if (!confirm(`${state.players[i].name || 'このプレイヤー'} を削除しますか？`)) return;
+          state.players.splice(i, 1);
+          saveState(); break;
+      }
+    });
+    // 名前などは入力確定時（Enter・欄から離れたとき）に反映する。日本語入力の途中で再描画しないため。
+    $('playerList').addEventListener('change', e => {
+      const t = e.target;
+      const id = t.dataset.nameOf || t.dataset.advOf;
+      const i = id ? findPlayer(id) : -1;
+      if (i < 0) return;
+      if (t.dataset.nameOf) state.players[i].name = t.value;
+      else state.players[i].adv = Number(t.value) || 0;
       saveState();
     });
-    // 名前は入力確定時（Enter・欄から離れたとき）に反映する。日本語入力の途中で再描画しないため。
-    document.getElementById('playerList').addEventListener('change', e => {
-      const id = e.target.dataset.nameOf;
-      const p = id && state.players.find(x => x.id === id);
-      if (!p) return;
-      p.name = e.target.value;
+    $('addPlayerBtn').onclick = () => {
+      state.players.push({ id: newId(), name: 'プレイヤー' + (state.players.length + 1), adv: 0 });
+      saveState();
+    };
+    $('bulkApplyBtn').onclick = () => {
+      const names = $('bulkNames').value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!names.length) return;
+      // 既存のプレイヤーは座席順に名前だけ差し替え（記録はそのまま）。多ければ追加、少なければ末尾を削除。
+      state.players = names.map((name, i) => state.players[i] ? { ...state.players[i], name } : { id: newId(), name, adv: 0 });
+      $('bulkNames').blur();
+      saveState();
+    };
+
+    $('thruBtn').onclick = () => addEvent({ t: 'thru' });
+    $('setBtn').onclick = () => {
+      if (game.ruleKey === 'ninehundred' && !confirm(`第${game.set + 1}セットを終了して、勝ち抜け・失格を判定しますか？`)) return;
+      // セットが変わるのでタイマーは初期値に戻す
+      state.timer.endsAt = null; state.timer.leftMs = null;
+      addEvent({ t: 'set' });
+    };
+    $('undoBtn').onclick = () => { if (state.events.length) { state.events.pop(); saveState(); } };
+    $('resetBtn').onclick = () => {
+      if (!confirm('得点の記録をすべて消して最初からにしますか？（参加者と設定は残ります）')) return;
+      state.events = [];
+      state.timer.endsAt = null; state.timer.leftMs = null;
+      saveState();
+    };
+
+    // ルール設定
+    $('ruleSelect').addEventListener('change', e => {
+      const v = e.target.value;
+      if (state.events.length && !confirm('形式を変えると得点の記録が消えます。よろしいですか？')) { e.target.value = state.rule; return; }
+      state.rule = v;
+      state.events = [];
       saveState();
     });
-    document.getElementById('addPlayerBtn').onclick = () => {
-      const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      state.players.push({ id, name: 'プレイヤー' + (state.players.length + 1), score: 0 });
+    $('titleInput').addEventListener('change', e => { state.title = e.target.value.trim(); saveState(); });
+    const curCfg = () => { const c = QR.config(state.rule, state.cfgs[state.rule]); state.cfgs[state.rule] = c; return c; };
+    $('cfgFields').addEventListener('change', e => {
+      const t = e.target;
+      const c = curCfg();
+      if (t.dataset.cfg) {
+        const f = game.rule.fields.find(x => x.k === t.dataset.cfg);
+        c[t.dataset.cfg] = f && f.type === 'bool' ? t.checked : f && f.type === 'text' ? t.value : Number(t.value);
+      } else if (t.dataset.set != null) {
+        const s = c.sets[Number(t.dataset.set)];
+        if (s) s[t.dataset.sk] = Number(t.value) || 0;
+      } else return;
+      state.cfgs[state.rule] = QR.config(state.rule, c);
       saveState();
-    };
-    document.getElementById('resetBtn').onclick = () => {
-      if (!confirm('全員の得点を0に戻しますか？')) return;
-      state.players.forEach(p => { p.score = 0; });
+    });
+    $('cfgFields').addEventListener('click', e => {
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      const c = curCfg();
+      if (b.dataset.act === 'setAdd') c.sets.push({ ...(c.sets[c.sets.length - 1] || { o: 1, x: 1, win: 1, lose: 2 }) });
+      else if (b.dataset.act === 'setDel' && c.sets.length > 1) c.sets.pop();
       saveState();
-    };
+    });
 
     // ================= 画面切り替え（得点管理 ⇔ 表示） =================
     // 表示画面は URL に ?mode=display を付けて開いても表示される（PCをそのまま表示用にできる）
@@ -213,7 +558,7 @@
 
     function applyRemoteState(s) {
       if (!s || typeof s !== 'object') return;
-      state = { ...defaultState(), ...s };
+      state = normalize(s);
       saveState(false);
     }
 
