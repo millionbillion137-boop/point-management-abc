@@ -621,6 +621,19 @@
     }
     document.getElementById('displayModeBtn').onclick = () => setDisplayMode(true);
     document.getElementById('exitDisplayBtn').onclick = () => setDisplayMode(false);
+    // 表示画面の全画面表示：Esc（ブラウザが許す場合）・F・Enter・ダブルクリックで切り替え
+    function toggleFullscreen() {
+      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+      const el = document.documentElement;
+      (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => {});
+    }
+    document.addEventListener('keydown', e => {
+      if (!document.body.classList.contains('display-mode')) return;
+      if (e.target.closest && e.target.closest('input, textarea, select')) return;
+      if (e.key === 'Escape' && !document.fullscreenElement) toggleFullscreen();
+      else if ((e.key === 'f' || e.key === 'F' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); toggleFullscreen(); }
+    });
+    $('displayView').addEventListener('dblclick', e => { if (!e.target.closest('button')) toggleFullscreen(); });
 
     // ================= 同期 =================
     // 1) サーバー同期：このサイトと同じCloudflare上の /api/room/（Pages Functions + D1）。
