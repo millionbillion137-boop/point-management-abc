@@ -557,6 +557,7 @@
       p.team = p.seed < n ? 0 : p.seed < n * 2 ? 1 : -1;
       p.num = (p.seed % n) + 1;
       p.pos = sp && (sp.pos === 'a' || sp.pos === 'b') ? sp.pos : (p.num === 1 ? 'a' : 'b');
+      p.startPos = p.pos;   // ポジション変更で動いた人を表示で目立たせるため
       p.correct = 0; p.locked = false;
     },
     setup(g) { g.posPts = [{ a: 1, b: 1 }, { a: 1, b: 1 }]; g.posChanges = [0, 0]; },
@@ -606,6 +607,7 @@
         main: p.team < 0 ? '—' : g.posPts[p.team][p.pos],
         label: p.team < 0 ? '—' : `${'AB'[p.team]}${p.num} ${P}`,
         top: P,
+        topCls: p.pos !== p.startPos ? 'moved' : '',
         sub: [`正解 ${p.correct}`],
         badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : [],
         dim: p.locked,

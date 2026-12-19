@@ -129,6 +129,7 @@
     .d-names2 .d-name { height: auto; justify-content: flex-start; gap: .25em; }
     .d-name .rot, .d-aff .rot { transform: rotate(90deg); }
     .d-top { text-align: center; font-weight: 900; font-size: min(5cqh, 18cqw); line-height: 1.4; background: rgba(0,0,0,.35); color: #e2e8f0; }
+    .d-top.moved { color: #facc15; }   /* TOMOE：ポジション変更で動いた人 */
     .d-team { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; padding: 1vh 1vw; border-radius: 1vw; background: rgba(255,255,255,.03); }
     .d-teams-gap { width: 2vw; }
     .d-team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; border-bottom: .4vh solid #4b5878; padding-bottom: .5vh; }
@@ -601,7 +602,7 @@
         const showDetail = g.rule.teams || p.status === 'active';
         return `<div class="d-cell"><div class="d-col ${cls}">
           <div class="d-plate">
-            ${v.top ? `<div class="d-top">${esc(v.top)}</div>` : ''}
+            ${v.top ? `<div class="d-top ${esc(v.topCls || '')}">${esc(v.top)}</div>` : ''}
             <div class="d-namebox">
               ${names.length > 1
                 ? `<div class="d-names2">${names.map(nm => `<div class="d-name" style="font-size:${nameSize}">${vtext(nm)}</div>`).join('')}</div>`
