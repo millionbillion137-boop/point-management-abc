@@ -142,14 +142,14 @@
     }),
   };
 
-  // +N/−M：正解でN点、誤答でM点減。勝ち抜け点は任意
+  // NewYork（+N/−M）：正解でN点、誤答でM点減。勝ち抜け点は任意
   RULES.plusminus = {
     group: 'other',   // ルール選択の区分（abc / その他）
     players: 1,     // この形式を選んだときの参加人数
-    name: '+N/−M',
-    title: c => `+${c.plus}/−${c.minus}`,
+    name: 'NewYork',
+    title: c => `NewYork（+${c.plus}/−${c.minus}）`,
     usesSlots: true,
-    defaults: { plus: 1, minus: 1, target: 0, slots: 0 },
+    defaults: { plus: 1, minus: 1, target: 10, slots: 0 },
     fields: [
       { k: 'plus', label: '正解で増える点', min: 0 },
       { k: 'minus', label: '誤答で減る点', min: 0 },
