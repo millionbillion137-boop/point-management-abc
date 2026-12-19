@@ -167,7 +167,6 @@
   };
 
   RULES.updown = {
-    course: 'up-down',
     group: 'abc',   // ルール選択の区分（abc / その他）
     players: 5,     // この形式を選んだときの参加人数
     family: 'number', // Number N としてまとめて選ぶ
@@ -194,7 +193,6 @@
   };
 
   RULES.freeze = {
-    course: 'Freeze',
     group: 'abc',   // ルール選択の区分（abc / その他）
     players: 5,     // この形式を選んだときの参加人数
     family: 'number', // Number N としてまとめて選ぶ
@@ -245,7 +243,6 @@
     return t.length ? t : [1];
   }
   RULES.swedish = {
-    course: 'Swedish',
     group: 'abc',   // ルール選択の区分（abc / その他）
     players: 5,     // この形式を選んだときの参加人数
     family: 'number', // Number N としてまとめて選ぶ
@@ -285,7 +282,6 @@
   };
 
   RULES.nbyn = {
-    course: 'by',
     group: 'abc',   // ルール選択の区分（abc / その他）
     players: 5,     // この形式を選んだときの参加人数
     family: 'number', // Number N としてまとめて選ぶ
