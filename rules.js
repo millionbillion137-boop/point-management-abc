@@ -533,7 +533,8 @@
   // 500問耐久クイズ：決まった問題数×セット数。誰かが押したら正誤に関係なくその問題は終わる（標準の動き）。
   // 正解+1・誤答−1、点数はセットごとにリセット。
   // スター：人数が一定以上なら目標点に達した人、それより少ないならセットの最上位が獲得。
-  // 各セットの最下位にイエローカード、決まった枚数で失格。レッドカード問題（管理画面で指定）で誤答すると即失格。
+  // 各セットの最下位にイエローカード、決まった枚数で失格。
+  // レッドカード問題：セット開始前に数を決めて抽選（何問目かはランダム）。そこで誤答すると即失格。
   // 最終セットは誤答でレッドカード（失格）。スターを1つ使って回避できる（持っていれば自動で使う）。
   // 最後まで残り、最終セットで最上位になった人が優勝。
   RULES.endurance = {
@@ -544,8 +545,8 @@
     usesSlots: false,
     usesAdv: false,
     hasSets: true,
-    redCard: true,   // 管理画面に「レッドカード問題」の切り替えを出す
-    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2 },
+    redCard: true,   // 管理画面にレッドカード問題の抽選を出す
+    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, redCount: 3 },
     fields: [
       { k: 'perSet', label: '1セットの問題数', min: 1 },
       { k: 'sets', label: 'セット数（最後が最終セット）', min: 1 },
@@ -554,25 +555,33 @@
       { k: 'starPoint', label: 'スターを獲得する点', min: 1 },
       { k: 'starMin', label: '点到達でスターにする人数（これ未満はセット最上位）', min: 1 },
       { k: 'yellowOut', label: '失格になるイエローカードの枚数', min: 1 },
+      { k: 'redCount', label: 'レッドカード問題の数（抽選時の初期値）', min: 0 },
     ],
-    hint: () => 'レッドカード問題は、出題前に管理画面の「レッドカード問題」を押して指定します。最終セットで誤答した人は、スターがあれば1つ使ってレッドカードを回避します。',
+    hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。最終セットで誤答した人は、スターがあれば1つ使ってレッドカードを回避します。',
     adjust: [],
     init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.starSet = false; p.correct = 0; p.wrongs = 0; },
-    setup(g) { g.redQ = false; g.setPlayers = active(g).length; },
+    setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; },
+    isRed: g => g.redQs.includes(g.q),
     isFinal: g => g.set >= num(g.cfg.sets, 10) - 1,
     starByPoint: g => g.setPlayers >= num(g.cfg.starMin, 6),
-    toggleRed(g) { if (g.over) return false; g.redQ = !g.redQ; return true; },
+    // レッドカード問題の抽選結果 { t:'redDraw', qs:[何問目, ...] }。そのセットの1問目が終わる前だけ受け付ける
+    redDraw(g, qs) {
+      if (g.over || g.setStarted) return false;
+      const per = num(g.cfg.perSet, 50);
+      g.redQs = [...new Set((qs || []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= per))].sort((a, b) => a - b);
+      return true;
+    },
     correct(g, p) {
-      g.msg = '';
+      g.msg = ''; g.setStarted = true;
       p.pts += num(g.cfg.plus, 1); p.correct++;
       if (!this.isFinal(g) && this.starByPoint(g) && !p.starSet && p.pts >= num(g.cfg.starPoint, 10)) {
         p.stars++; p.starSet = true; g.msg = `${p.call} がスター獲得`;
       }
     },
     wrong(g, p) {
-      g.msg = '';
+      g.msg = ''; g.setStarted = true;
       p.pts -= num(g.cfg.minus, 1); p.wrongs++;
-      if (g.redQ) { lose(g, p); g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
+      if (this.isRed(g)) { lose(g, p); g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
       else if (this.isFinal(g)) {
         if (p.stars > 0) { p.stars--; g.msg = `${p.call} スターを使ってレッドカードを回避`; }
         else { lose(g, p); g.msg = `${p.call} レッドカード → 失格`; }
@@ -587,7 +596,7 @@
     },
     check() {},
     onQuestionEnd(g) {
-      g.redQ = false;
+      g.setStarted = true;
       if (!g.over && g.q > num(g.cfg.perSet, 50)) this.endSet(g);
     },
     endSet(g) {
@@ -603,7 +612,6 @@
           else { g.playoff = [{ kind: 'win', n: 1, ids: tied.map(p => p.id) }]; notes.push(`優勝をプレーオフ: ${tied.map(p => p.call).join('・')}`); }
           g.over = true;
           g.msg = notes.join('　');
-          g.redQ = false;
           return;
         }
         // 全員が同点のときは、スターもイエローカードも出さない
@@ -621,7 +629,8 @@
       g.msg = `第${g.set + 1}セット終了　` + notes.join('　');
       g.set++;
       g.q = 1;
-      g.redQ = false;
+      g.redQs = [];
+      g.setStarted = false;
       g.setPlayers = active(g).length;
       g.players.forEach(p => { p.pts = 0; p.starSet = false; });
       this.checkLast(g);
@@ -795,8 +804,8 @@
           if (g.over) return;
           endQuestion();
           break;
-        case 'red':   // レッドカード問題の指定・解除（500問耐久クイズ）
-          if (!rule.toggleRed || !rule.toggleRed(g)) return;
+        case 'redDraw':   // レッドカード問題の抽選（500問耐久クイズ）
+          if (!rule.redDraw || !rule.redDraw(g, e.qs)) return;
           break;
         case 'pos':
           if (!rule.changePositions || !rule.changePositions(g, e.team, e.pos)) return;

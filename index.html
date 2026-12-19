@@ -63,7 +63,9 @@
     body.dark .pos-edit { background: #2a2414; }
     .team-score { font-size: 1.6rem; font-weight: 800; }
     button.danger { color: #b91c1c; border-color: #fca5a5; }
-    #redBtn.red-on { background: #dc2626; color: #fff; border-color: #dc2626; }
+    #redBox { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #redBox input { width: 4.5em; }
+    .red-now { color: #fff; background: #dc2626; padding: .15em .6em; border-radius: 6px; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
     .timer-ctl .t { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; min-width: 4.2em; }
@@ -236,7 +238,6 @@
       <div class="progress">
         <span class="now" id="nowLabel"></span>
         <button id="thruBtn">スルー</button>
-        <button id="redBtn" style="display:none"></button>
         <button id="startBtn" style="display:none"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
         <button id="undoBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> 元に戻す</button>
@@ -245,6 +246,7 @@
       </div>
       <div class="msg" id="msgLabel"></div>
       <div id="playoffBox"></div>
+      <div id="redBox" style="display:none"></div>
       <div class="timer-ctl" id="timerCtl">
         <span class="muted">タイマー</span>
         <span class="t" id="timerLabel">--:--</span>
@@ -325,7 +327,8 @@
     const STORAGE_KEY = 'scoreapp_state_v2';
     const ROOM_KEY = 'scoreapp_last_room';
     const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    let posEdit = null;   // TOMOE のポジション変更を編集中のチーム { team, pos }
+    let posEdit = null;
+    let redCountDraft = null;   // レッドカード問題の数（抽選前に入力中の値）   // TOMOE のポジション変更を編集中のチーム { team, pos }
     const defaultState = () => ({
       rule: 'rentou',
       cfgs: {},          // 形式ごとの数値設定（形式を切り替えても残る）
@@ -478,11 +481,16 @@
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
         $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・失格を判定）';
-        // レッドカード問題（500問耐久クイズ）：次に読む問題に指定する。正誤が付くかスルーで解除される
-        $('redBtn').style.display = rule.redCard ? '' : 'none';
-        $('redBtn').textContent = g.redQ ? 'レッドカード問題を解除' : 'レッドカード問題にする';
-        $('redBtn').classList.toggle('red-on', !!g.redQ);
-        $('redBtn').disabled = g.over;
+        // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。結果は管理画面だけに出す
+        $('redBox').style.display = rule.redCard && !g.over ? '' : 'none';
+        if (rule.redCard && !g.over) {
+          const list = g.redQs.length ? g.redQs.map(n => `${n}`).join('・') + '問目' : 'なし';
+          const now = rule.isRed(g) ? '<b class="red-now">この問題はレッドカード問題</b>' : '';
+          $('redBox').innerHTML = !g.setStarted
+            ? `<b>レッドカード問題</b> <input type="number" id="redCount" data-fkey="redCount" min="0" max="${esc(g.cfg.perSet)}" value="${esc(redCountDraft ?? g.cfg.redCount)}" /> 問
+               <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
+            : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
+        }
         $('setBtn').disabled = g.over;
         const timeRace = g.ruleKey === 'ninehundred';
         $('startBtn').style.display = timeRace && !g.running && !g.over ? '' : 'none';
@@ -753,7 +761,17 @@
     $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
     $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
-    $('redBtn').onclick = () => addEvent({ t: 'red' });
+    // レッドカード問題の抽選：1〜（1セットの問題数）から重ならないように選ぶ
+    $('redBox').addEventListener('input', e => { if (e.target.id === 'redCount') redCountDraft = e.target.value; });
+    $('redBox').addEventListener('click', e => {
+      if (e.target.id !== 'redDrawBtn') return;
+      const per = Math.max(1, Number(game.cfg.perSet) || 50);
+      const n = Math.max(0, Math.min(per, Math.round(Number($('redCount').value) || 0)));
+      const pool = Array.from({ length: per }, (_, i) => i + 1);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      redCountDraft = n;   // 次のセットも同じ数を初期値にする
+      addEvent({ t: 'redDraw', qs: pool.slice(0, n).sort((a, b) => a - b) });
+    });
     // セット開始：表示画面の点数を隠す（タイマーは別にスタートを押す）
     $('startBtn').onclick = () => addEvent({ t: 'start' });
     $('setBtn').onclick = () => {
