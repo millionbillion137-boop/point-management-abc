@@ -63,6 +63,7 @@
     body.dark .pos-edit { background: #2a2414; }
     .team-score { font-size: 1.6rem; font-weight: 800; }
     button.danger { color: #b91c1c; border-color: #fca5a5; }
+    #redBtn.red-on { background: #dc2626; color: #fff; border-color: #dc2626; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
     .timer-ctl .t { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; min-width: 4.2em; }
@@ -129,6 +130,7 @@
     .d-names2 .d-name { height: auto; justify-content: flex-start; gap: .25em; }
     .d-name .rot, .d-aff .rot { transform: rotate(90deg); }
     .d-top { text-align: center; font-weight: 900; font-size: min(5cqh, 18cqw); line-height: 1.4; background: rgba(0,0,0,.35); color: #e2e8f0; }
+    .d-marks.yellow span.on { background: #facc15; border-color: #fde68a; }   /* 500問耐久：イエローカード */
     .d-top.moved { color: #facc15; }   /* TOMOE：ポジション変更で動いた人 */
     .d-team { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; padding: 1vh 1vw; border-radius: 1vw; background: rgba(255,255,255,.03); }
     .d-teams-gap { width: 2vw; }
@@ -234,6 +236,7 @@
       <div class="progress">
         <span class="now" id="nowLabel"></span>
         <button id="thruBtn">スルー</button>
+        <button id="redBtn" style="display:none"></button>
         <button id="startBtn" style="display:none"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
         <button id="undoBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> 元に戻す</button>
@@ -390,7 +393,7 @@
       const v = p.view;
       const parts = [];
       [...(v.sub || []), ...(v.info || [])].forEach(s => parts.push(esc(s)));   // info は管理画面だけ
-      if (v.marks) parts.push(`${game.ruleKey === 'swedish' ? '×' : '誤答'} ${v.marks.used}/${v.marks.max}`);
+      if (v.marks) parts.push(`${v.marks.label || (game.ruleKey === 'swedish' ? '×' : '誤答')} ${v.marks.used}/${v.marks.max}`);
       if (v.stars) parts.push(`セット ${v.stars.got}`);
       (v.badges || []).forEach(b => parts.push(`<span class="tag ${esc(b.cls)}">${esc(b.text)}</span>`));
       return parts.join('　') + ' ' + statusTag(p);
@@ -474,7 +477,12 @@
             ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
-        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : 'セット終了（勝ち抜け・失格を判定）';
+        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・失格を判定）';
+        // レッドカード問題（500問耐久クイズ）：次に読む問題に指定する。正誤が付くかスルーで解除される
+        $('redBtn').style.display = rule.redCard ? '' : 'none';
+        $('redBtn').textContent = g.redQ ? 'レッドカード問題を解除' : 'レッドカード問題にする';
+        $('redBtn').classList.toggle('red-on', !!g.redQ);
+        $('redBtn').disabled = g.over;
         $('setBtn').disabled = g.over;
         const timeRace = g.ruleKey === 'ninehundred';
         $('startBtn').style.display = timeRace && !g.running && !g.over ? '' : 'none';
@@ -583,7 +591,7 @@
         const v = p.view;
         const aff = (state.players[i] && state.players[i].aff) || '';
         const cls = [g.rule.teams ? '' : p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
-        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}</div>` : '';
+        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''} ${esc(v.marks.cls || '')}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}</div>` : '';
         const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, k) => `<span class="${k < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
         const badges = `<div class="d-badges">${(v.badges || []).map(b => `<span class="d-badge ${esc(b.cls)}">${esc(b.text)}</span>`).join('')}</div>`;
         // 文字数に合わせて、名前プレートに収まる大きさにする
@@ -745,6 +753,7 @@
     $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
     $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
+    $('redBtn').onclick = () => addEvent({ t: 'red' });
     // セット開始：表示画面の点数を隠す（タイマーは別にスタートを押す）
     $('startBtn').onclick = () => addEvent({ t: 'start' });
     $('setBtn').onclick = () => {

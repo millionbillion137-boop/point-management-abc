@@ -530,6 +530,119 @@
     },
   };
 
+  // 500問耐久クイズ：決まった問題数×セット数。誰かが押したら正誤に関係なくその問題は終わる（標準の動き）。
+  // 正解+1・誤答−1、点数はセットごとにリセット。
+  // スター：人数が一定以上なら目標点に達した人、それより少ないならセットの最上位が獲得。
+  // 各セットの最下位にイエローカード、決まった枚数で失格。レッドカード問題（管理画面で指定）で誤答すると即失格。
+  // 最終セットは誤答でレッドカード（失格）。スターを1つ使って回避できる（持っていれば自動で使う）。
+  // 最後まで残り、最終セットで最上位になった人が優勝。
+  RULES.endurance = {
+    group: 'other',
+    players: 1,
+    name: '500問耐久クイズ',
+    title: c => `${num(c.perSet, 50) * num(c.sets, 10)}問耐久クイズ`,
+    usesSlots: false,
+    usesAdv: false,
+    hasSets: true,
+    redCard: true,   // 管理画面に「レッドカード問題」の切り替えを出す
+    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2 },
+    fields: [
+      { k: 'perSet', label: '1セットの問題数', min: 1 },
+      { k: 'sets', label: 'セット数（最後が最終セット）', min: 1 },
+      { k: 'plus', label: '正解で増える点', min: 0 },
+      { k: 'minus', label: '誤答で減る点', min: 0 },
+      { k: 'starPoint', label: 'スターを獲得する点', min: 1 },
+      { k: 'starMin', label: '点到達でスターにする人数（これ未満はセット最上位）', min: 1 },
+      { k: 'yellowOut', label: '失格になるイエローカードの枚数', min: 1 },
+    ],
+    hint: () => 'レッドカード問題は、出題前に管理画面の「レッドカード問題」を押して指定します。最終セットで誤答した人は、スターがあれば1つ使ってレッドカードを回避します。',
+    adjust: [],
+    init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.starSet = false; p.correct = 0; p.wrongs = 0; },
+    setup(g) { g.redQ = false; g.setPlayers = active(g).length; },
+    isFinal: g => g.set >= num(g.cfg.sets, 10) - 1,
+    starByPoint: g => g.setPlayers >= num(g.cfg.starMin, 6),
+    toggleRed(g) { if (g.over) return false; g.redQ = !g.redQ; return true; },
+    correct(g, p) {
+      g.msg = '';
+      p.pts += num(g.cfg.plus, 1); p.correct++;
+      if (!this.isFinal(g) && this.starByPoint(g) && !p.starSet && p.pts >= num(g.cfg.starPoint, 10)) {
+        p.stars++; p.starSet = true; g.msg = `${p.call} がスター獲得`;
+      }
+    },
+    wrong(g, p) {
+      g.msg = '';
+      p.pts -= num(g.cfg.minus, 1); p.wrongs++;
+      if (g.redQ) { lose(g, p); g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
+      else if (this.isFinal(g)) {
+        if (p.stars > 0) { p.stars--; g.msg = `${p.call} スターを使ってレッドカードを回避`; }
+        else { lose(g, p); g.msg = `${p.call} レッドカード → 失格`; }
+      }
+      this.checkLast(g);
+    },
+    // 残りが1人になったらその人が優勝
+    checkLast(g) {
+      const left = active(g);
+      if (!g.over && left.length === 1 && g.players.length > 1) { win(g, left[0]); g.over = true; g.msg = `${left[0].call} 優勝`; }
+      if (!left.length) g.over = true;
+    },
+    check() {},
+    onQuestionEnd(g) {
+      g.redQ = false;
+      if (!g.over && g.q > num(g.cfg.perSet, 50)) this.endSet(g);
+    },
+    endSet(g) {
+      if (g.over) return;
+      const list = active(g).sort((a, b) => b.pts - a.pts || bySeed(a, b));
+      const notes = [];
+      if (list.length) {
+        const top = list[0].pts, bottom = list[list.length - 1].pts;
+        if (this.isFinal(g)) {
+          // 最終セット：最上位が優勝。同点ならプレーオフ
+          const tied = list.filter(p => p.pts === top);
+          if (tied.length === 1) { win(g, tied[0]); notes.push(`${tied[0].call} 優勝`); }
+          else { g.playoff = [{ kind: 'win', n: 1, ids: tied.map(p => p.id) }]; notes.push(`優勝をプレーオフ: ${tied.map(p => p.call).join('・')}`); }
+          g.over = true;
+          g.msg = notes.join('　');
+          g.redQ = false;
+          return;
+        }
+        // 全員が同点のときは、スターもイエローカードも出さない
+        if (top !== bottom && !this.starByPoint(g)) {
+          list.filter(p => p.pts === top).forEach(p => { p.stars++; notes.push(`${p.call} スター`); });
+        }
+        if (list.length > 1 && top !== bottom) {
+          list.filter(p => p.pts === bottom).forEach(p => {
+            p.yellow++;
+            if (p.yellow >= num(g.cfg.yellowOut, 2)) { lose(g, p); notes.push(`${p.call} イエロー${p.yellow}枚目 → 失格`); }
+            else notes.push(`${p.call} イエロー`);
+          });
+        }
+      }
+      g.msg = `第${g.set + 1}セット終了　` + notes.join('　');
+      g.set++;
+      g.q = 1;
+      g.redQ = false;
+      g.setPlayers = active(g).length;
+      g.players.forEach(p => { p.pts = 0; p.starSet = false; });
+      this.checkLast(g);
+    },
+    compare: (a, b) => b.pts - a.pts || b.stars - a.stars || bySeed(a, b),
+    view: (g, p) => ({
+      main: p.pts,
+      stars: p.stars > 0 ? { got: p.stars, max: p.stars } : null,
+      marks: { used: Math.min(p.yellow, num(g.cfg.yellowOut, 2)), max: num(g.cfg.yellowOut, 2), label: 'イエロー', cls: 'yellow' },
+      info: [`正解 ${p.correct}`, `誤答 ${p.wrongs}`],
+      badges: [],
+    }),
+    header(g) {
+      if (g.over && g.players.some(p => p.status === 'win')) return '試合終了';
+      if (g.over) return '試合終了（優勝はプレーオフ）';
+      const per = num(g.cfg.perSet, 50);
+      // レッドカード問題かどうかは表示画面には出さない（管理画面のボタンで分かる）
+      return `${this.isFinal(g) ? '最終セット' : `第${g.set + 1}セット`}　第${Math.min(g.q, per)}問 / ${per}問`;
+    },
+  };
+
   // TOMOE 3X3：各チームのメンバーがαとβのポジションに分かれ、チーム得点は α×β（どちらも初期値1）。
   // 正解でその人のポジションに+1。誤答した人は、チームの誰かが正解するまで解答できない。
   // 先に目標点に達するか、問題数を読み切った時点で得点の高いほうが勝ち。
@@ -681,6 +794,9 @@
         case 'thru':
           if (g.over) return;
           endQuestion();
+          break;
+        case 'red':   // レッドカード問題の指定・解除（500問耐久クイズ）
+          if (!rule.toggleRed || !rule.toggleRed(g)) return;
           break;
         case 'pos':
           if (!rule.changePositions || !rule.changePositions(g, e.team, e.pos)) return;
