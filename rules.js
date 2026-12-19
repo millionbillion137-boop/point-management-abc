@@ -539,7 +539,7 @@
   // 最後まで残り、最終セットで最上位になった人が優勝。
   RULES.endurance = {
     group: 'other',
-    players: 1,
+    players: 10,
     name: '500問耐久クイズ',
     title: c => `${num(c.perSet, 50) * num(c.sets, 10)}問耐久クイズ`,
     usesSlots: false,
