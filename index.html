@@ -137,6 +137,7 @@
     .d-marks.yellow { gap: 4cqw; margin-top: 1cqh; }
     .d-marks.yellow span { width: min(6cqh, 20cqw); height: min(9cqh, 30cqw); border-radius: 3px; }
     .d-marks.yellow span.on { background: #facc15; border-color: #fde68a; }
+    .d-marks.yellow span:not(.on):not(.red) { display: none; }   /* まだもらっていないカードの枠は出さない */
     .d-marks.yellow span.red { background: #dc2626; border-color: #fca5a5; }
     .d-top.moved { color: #facc15; }   /* TOMOE：ポジション変更で動いた人 */
     .d-team { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; padding: 1vh 1vw; border-radius: 1vw; background: rgba(255,255,255,.03); }
