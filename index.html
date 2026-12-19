@@ -82,6 +82,10 @@
     .sp-row input.adv { width: 4.5em; }
     .sp-row input.aff { flex: 1; min-width: 8em; }
     .sp-row button { padding: .25em .6em; }
+    .sp-team { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; padding-bottom: 6px; border-bottom: 2px solid #c5cad6; font-weight: 700; }
+    .sp-team:first-child { margin-top: 0; }
+    .sp-team input { flex: 1; font-weight: 700; }
+    body.dark .sp-team { border-bottom-color: #374151; }
     .bulk { width: 100%; min-height: 6em; }
 
     /* ================= 表示画面 ================= */
@@ -264,9 +268,9 @@
       </div>
 
       <div class="panel">
-        <h2>参加者（座席順）</h2>
+        <h2 id="playersHead">参加者（座席順）</h2>
         <div id="setPlayers"></div>
-        <div class="bar" style="margin-top:8px"><button id="addPlayerBtn">＋ プレイヤー追加</button></div>
+        <div class="bar" id="addPlayerBar" style="margin-top:8px"><button id="addPlayerBtn">＋ プレイヤー追加</button></div>
         <details>
           <summary class="muted" style="cursor:pointer">名前と所属をまとめて入力</summary>
           <textarea id="bulkNames" class="bulk" data-fkey="bulk" placeholder="1行に1人、座席順。所属はカンマのあと。AQLで2人のときは 名前1/名前2"></textarea>
@@ -392,12 +396,29 @@
           return `<label>${esc(f.label)}<input type="number" min="${f.min ?? ''}" data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
         }).join('');
         if (document.activeElement !== $('bulkNames')) $('bulkNames').value = state.players.map(p => { const n = p.name2 ? `${p.name}/${p.name2}` : p.name; return p.aff ? `${n},${p.aff}` : n; }).join('\n');
+        $('playersHead').textContent = rule.teams ? '参加者（チームごと）' : '参加者（座席順）';
+        $('addPlayerBar').style.display = rule.teams ? 'none' : '';   // チーム戦の人数は「番号の数」で決まる
+        const slots = rule.teams ? g.cfg.slots : 0;
         $('setPlayers').innerHTML = state.players.map((sp, i) => {
           const id = esc(sp.id);
+          if (rule.teams) {
+            // チーム戦：チームの見出し（チーム名の入力）の下に1〜N番を並べる。並べ替えはチームの中だけ
+            const team = i < slots ? 0 : 1, k = i % slots;
+            const key = team ? 'teamB' : 'teamA';
+            const head = k === 0 ? `<div class="sp-team"><span class="muted">チーム${team ? 'B' : 'A'}</span>
+              <input class="nm" data-team-key="${key}" data-fkey="team-${key}" value="${esc(g.cfg[key] || '')}" placeholder="チーム名" /></div>` : '';
+            return `${head}<div class="sp-row">
+            <span class="p-seat">${k + 1}</span>
+            <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
+            <input class="nm" data-name2-of="${id}" data-fkey="name2-${id}" value="${esc(sp.name2 || '')}" placeholder="2人目" />
+            <input class="aff" data-aff-of="${id}" data-fkey="aff-${id}" value="${esc(sp.aff || '')}" placeholder="所属" />
+            <button data-act="up" data-id="${id}" ${k === 0 ? 'disabled' : ''}>↑</button>
+            <button data-act="down" data-id="${id}" ${k === slots - 1 ? 'disabled' : ''}>↓</button>
+          </div>`;
+          }
           return `<div class="sp-row">
             <span class="p-seat">${i + 1}</span>
             <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
-            ${rule.teams ? `<input class="nm" data-name2-of="${id}" data-fkey="name2-${id}" value="${esc(sp.name2 || '')}" placeholder="2人目" />` : ''}
             <input class="aff" data-aff-of="${id}" data-fkey="aff-${id}" value="${esc(sp.aff || '')}" placeholder="所属" />
             ${rule.usesAdv ? `<span class="muted">初期P</span><input class="adv" type="number" data-adv-of="${id}" data-fkey="adv-${id}" value="${esc(sp.adv || 0)}" />` : ''}
             <button data-act="up" data-id="${id}" ${i === 0 ? 'disabled' : ''}>↑</button>
@@ -616,6 +637,12 @@
     // 名前などは入力確定時（Enter・欄から離れたとき）に反映する。日本語入力の途中で再描画しないため。
     $('setPlayers').addEventListener('change', e => {
       const t = e.target;
+      if (t.dataset.teamKey) {   // チーム名
+        const c = curCfg();
+        c[t.dataset.teamKey] = t.value.trim();
+        saveState();
+        return;
+      }
       const id = t.dataset.nameOf || t.dataset.name2Of || t.dataset.affOf || t.dataset.advOf;
       const i = id ? findPlayer(id) : -1;
       if (i < 0) return;
