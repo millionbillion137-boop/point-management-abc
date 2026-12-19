@@ -521,9 +521,14 @@
         label: p.team < 0 ? '—' : `${'AB'[p.team]}${p.num}`,
         top: `${p.num}番`,
         marks: { used: Math.min(p.wrongs, lockFrom), max: lockFrom },
-        badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : [],
+        badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : this.reach(g, p) ? [{ text: 'リーチ', cls: 'reach' }] : [],
         dim: p.locked,
       };
+    },
+    // 次にこの番号が正解したら勝利の得点に届くか
+    reach(g, p) {
+      if (g.over || p.team < 0 || p.locked || p.status !== 'active' || !p.pts) return false;
+      return this.score(g, p.team) / p.pts * (p.pts + 1) >= num(g.cfg.target, 200);
     },
     header(g) {
       const maxQ = num(g.cfg.maxQ, 40);
