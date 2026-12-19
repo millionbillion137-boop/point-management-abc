@@ -428,14 +428,12 @@
     teams: true,
     defaults: { slots: 5, target: 200, maxQ: 40, lockFrom: 2, teamA: 'チームA', teamB: 'チームB' },
     fields: [
-      { k: 'teamA', label: 'チームAの名前', type: 'text' },
-      { k: 'teamB', label: 'チームBの名前', type: 'text' },
       { k: 'slots', label: '1チームの番号の数', min: 1 },
       { k: 'target', label: '勝利の得点（以上）', min: 1 },
       { k: 'maxQ', label: '問題数（0=制限なし）', min: 0 },
       { k: 'lockFrom', label: '解答権を失う誤答（その番号の何回目から）', min: 1 },
     ],
-    hint: c => `参加者の1〜${c.slots}人目が${c.teamA}、${c.slots + 1}〜${c.slots * 2}人目が${c.teamB}の1〜${c.slots}番です。1つの番号に2人いるときは名前欄に2人分を入れてください。`,
+    hint: () => 'チーム名と各番号の名前は、下の参加者欄でチームごとに入力します。1つの番号に2人いるときは「2人目」にも入れてください。',
     adjust: [],
     init(p, c) {
       const n = Math.max(1, num(c.slots, 5));
