@@ -253,8 +253,14 @@
       <div class="panel">
         <h2>ルール：<span id="ruleSummary"></span></h2>
         <div class="cfg-grid">
+          <label>ルールの種類
+            <select id="ruleGroup"><option value="abc">abc</option><option value="other">その他</option></select>
+          </label>
           <label>形式
             <select id="ruleSelect"></select>
+          </label>
+          <label id="courseLabel">コース
+            <select id="courseSelect"></select>
           </label>
           <label>表示するタイトル（空欄なら自動）
             <input id="titleInput" data-fkey="title" placeholder="例：準決勝" />
@@ -308,7 +314,7 @@
       rule: 'rentou',
       cfgs: {},          // 形式ごとの数値設定（形式を切り替えても残る）
       title: '',
-      players: ['A', 'B', 'C', 'D', 'E'].map((c, i) => ({ id: 'p' + (i + 1), name: '', adv: 0 })),
+      players: Array.from({ length: 12 }, (_, i) => ({ id: 'p' + (i + 1), name: '', adv: 0 })),   // 連答つきの初期人数
       events: [],        // {t:'o'|'x', p} 正解・誤答 / {t:'thru'} / {t:'set'} / {t:'adj', p, f, d} / {t:'st', p, s}
       timer: { min: 0, endsAt: null, leftMs: null },
     });
@@ -383,9 +389,21 @@
       keepFocus(() => {
         // ルール設定
         $('ruleSummary').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
+        // ルール選択：種類（abc / その他）→ 形式 →（Number N のときだけ）コース
+        const R = QR.RULES;
+        $('ruleGroup').value = rule.group || 'abc';
+        const forms = [];
+        Object.entries(R).forEach(([k, r]) => {
+          if ((r.group || 'abc') !== $('ruleGroup').value) return;
+          if (r.family === 'number') { if (!forms.some(f => f[0] === 'number')) forms.push(['number', 'Number N']); }
+          else forms.push([k, r.name]);
+        });
         const sel = $('ruleSelect');
-        if (!sel.options.length) sel.innerHTML = Object.entries(QR.RULES).map(([k, r]) => `<option value="${k}">${esc(r.name)}</option>`).join('');
-        sel.value = g.ruleKey;
+        sel.innerHTML = forms.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+        sel.value = rule.family === 'number' ? 'number' : g.ruleKey;
+        $('courseLabel').style.display = rule.family === 'number' ? '' : 'none';
+        $('courseSelect').innerHTML = Object.entries(R).filter(([, r]) => r.family === 'number').map(([k, r]) => `<option value="${k}">${esc(r.name)}</option>`).join('');
+        if (rule.family === 'number') $('courseSelect').value = g.ruleKey;
         $('titleInput').value = state.title || '';
         $('endlessChk').checked = !!state.endless;
         $('ruleHint').textContent = rule.hint ? rule.hint(g.cfg) : '';
@@ -396,7 +414,7 @@
           return `<label>${esc(f.label)}<input type="number" min="${f.min ?? ''}" data-cfg="${f.k}" data-fkey="cfg-${f.k}" value="${esc(g.cfg[f.k])}" /></label>`;
         }).join('');
         if (document.activeElement !== $('bulkNames')) $('bulkNames').value = state.players.map(p => { const n = p.name2 ? `${p.name}/${p.name2}` : p.name; return p.aff ? `${n},${p.aff}` : n; }).join('\n');
-        $('playersHead').textContent = rule.teams ? '参加者（チームごと）' : '参加者（座席順）';
+        $('playersHead').textContent = rule.teams ? '参加者' : '参加者（座席順）';
         $('addPlayerBar').style.display = rule.teams ? 'none' : '';   // チーム戦の人数は「番号の数」で決まる
         const slots = rule.teams ? g.cfg.slots : 0;
         $('setPlayers').innerHTML = state.players.map((sp, i) => {
@@ -701,14 +719,30 @@
     };
 
     // ルール設定
-    $('ruleSelect').addEventListener('change', e => {
-      const v = e.target.value;
-      if (state.events.length && !confirm('形式を変えると得点の記録が消えます。よろしいですか？')) { e.target.value = state.rule; return; }
+    // 形式を切り替える。参加人数はその形式の初期人数にそろえる（残る人の名前はそのまま）
+    let lastNumberRule = 'updown';
+    function setRule(v) {
+      const r = QR.RULES[v];
+      if (!r || v === state.rule) { render(); return; }
+      const need = r.teams ? QR.config(v, state.cfgs[v]).slots * 2 : r.players || state.players.length;
+      const dropped = state.players.slice(need).filter(p => (p.name || p.name2 || '').trim());
+      const warn = [];
+      if (state.events.length) warn.push('得点の記録が消えます。');
+      if (dropped.length) warn.push(`参加人数が${need}人になり、${dropped.map(p => p.name || p.name2).join('・')} が外れます。`);
+      if (warn.length && !confirm(`形式を変えると${warn.join('')}よろしいですか？`)) { render(); return; }
+      if (r.family === 'number') lastNumberRule = v;
       state.rule = v;
       state.events = [];
-      fitTeamPlayers();
+      while (state.players.length < need) state.players.push({ id: newId(), name: '', aff: '', adv: 0 });
+      state.players = state.players.slice(0, need);
       saveState();
+    }
+    $('ruleGroup').addEventListener('change', e => {
+      const first = Object.entries(QR.RULES).find(([, r]) => (r.group || 'abc') === e.target.value);
+      if (first) setRule(first[0]);
     });
+    $('ruleSelect').addEventListener('change', e => setRule(e.target.value === 'number' ? lastNumberRule : e.target.value));
+    $('courseSelect').addEventListener('change', e => setRule(e.target.value));
     // チーム戦では参加者を「2チーム × 番号の数」にそろえる（既存の名前は残す）
     function fitTeamPlayers() {
       const r = QR.RULES[state.rule];
