@@ -389,7 +389,7 @@
     function subText(p) {
       const v = p.view;
       const parts = [];
-      (v.sub || []).forEach(s => parts.push(esc(s)));
+      [...(v.sub || []), ...(v.info || [])].forEach(s => parts.push(esc(s)));   // info は管理画面だけ
       if (v.marks) parts.push(`${game.ruleKey === 'swedish' ? '×' : '誤答'} ${v.marks.used}/${v.marks.max}`);
       if (v.stars) parts.push(`セット ${v.stars.got}`);
       (v.badges || []).forEach(b => parts.push(`<span class="tag ${esc(b.cls)}">${esc(b.text)}</span>`));

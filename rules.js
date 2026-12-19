@@ -136,7 +136,7 @@
     compare: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs || bySeed(a, b),
     view: (g, p) => ({
       main: p.correct,
-      sub: [`誤答 ${p.wrongs}`],
+      info: [`誤答 ${p.wrongs}`],   // 管理画面だけに出す
       badges: p.status === 'active' && p.rest > 0 ? [{ text: `休み ${p.rest}`, cls: 'rest' }] : [],
       frozen: p.status === 'active' && p.rest > 0,
     }),
@@ -230,7 +230,7 @@
     compare: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs || bySeed(a, b),
     view: (g, p) => ({
       main: p.correct,
-      sub: [`誤答 ${p.wrongs}`],
+      info: [`誤答 ${p.wrongs}`],   // 管理画面だけに出す
       badges: p.status === 'active' && p.rest > 0 ? [{ text: `休み ${p.rest}`, cls: 'rest' }] : [],
       marks: wrongMarks(p, num(g.cfg.maxWrong, 0)),
       frozen: p.status === 'active' && p.rest > 0,
@@ -608,7 +608,7 @@
         label: p.team < 0 ? '—' : `${'AB'[p.team]}${p.num} ${P}`,
         top: P,
         topCls: p.pos !== p.startPos ? 'moved' : '',
-        sub: [`正解 ${p.correct}`],
+        info: [`正解 ${p.correct}`],   // 管理画面だけに出す
         badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : [],
         dim: p.locked,
       };
