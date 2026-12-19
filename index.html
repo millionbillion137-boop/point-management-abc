@@ -556,6 +556,11 @@
       grid.style.maxWidth = '100%';
       grid.innerHTML = [0, 1].map(t => {
         const ms = g.players.map((p, i) => [p, i]).filter(([p]) => p.team === t);
+        // TOMOE：α席を画面の内側（チームAは右端、チームBは左端）に寄せる。同じポジションの中は座席順
+        if (g.rule.positions) {
+          const inner = t === 0 ? 1 : -1;
+          ms.sort(([a], [b]) => ((a.pos === 'a') - (b.pos === 'a')) * inner || a.seed - b.seed);
+        }
         const res = g.over ? (g.winnerTeam === t ? 'win' : g.winnerTeam < 0 ? 'draw' : 'lose') : '';
         const resText = { win: '勝利', lose: '敗退', draw: '引き分け' }[res] || '';
         return `<div class="d-team ${res}">
