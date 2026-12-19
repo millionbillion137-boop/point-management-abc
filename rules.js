@@ -42,6 +42,8 @@
   const RULES = {};
 
   RULES.rentou = {
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 12,     // この形式を選んだときの参加人数
     name: '連答つき N○M×',
     title: c => `連答つき ${c.target}○${c.maxWrong}×`,
     usesSlots: true,
@@ -82,6 +84,8 @@
   };
 
   RULES.nox = {
+    group: 'other',   // ルール選択の区分（abc / その他）
+    players: 1,     // この形式を選んだときの参加人数
     name: 'N○M×',
     title: c => `${c.target}○${c.maxWrong}×`,
     usesSlots: true,
@@ -106,6 +110,8 @@
 
   // N○M休：誤答するとM問休み（毎回同じ）
   RULES.nrest = {
+    group: 'other',   // ルール選択の区分（abc / その他）
+    players: 1,     // この形式を選んだときの参加人数
     name: 'N○M休',
     title: c => `${c.target}○${c.rest}休`,
     usesSlots: true,
@@ -138,6 +144,8 @@
 
   // +N/−M：正解でN点、誤答でM点減。勝ち抜け点は任意
   RULES.plusminus = {
+    group: 'other',   // ルール選択の区分（abc / その他）
+    players: 1,     // この形式を選んだときの参加人数
     name: '+N/−M',
     title: c => `+${c.plus}/−${c.minus}`,
     usesSlots: true,
@@ -159,6 +167,10 @@
   };
 
   RULES.updown = {
+    course: 'up-down',
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 5,     // この形式を選んだときの参加人数
+    family: 'number', // Number N としてまとめて選ぶ
     name: 'N up-down',
     title: c => `${c.target} up-down`,
     usesSlots: true,
@@ -182,6 +194,10 @@
   };
 
   RULES.freeze = {
+    course: 'Freeze',
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 5,     // この形式を選んだときの参加人数
+    family: 'number', // Number N としてまとめて選ぶ
     name: 'Freeze N',
     title: c => `Freeze ${c.target}`,
     usesSlots: true,
@@ -229,6 +245,10 @@
     return t.length ? t : [1];
   }
   RULES.swedish = {
+    course: 'Swedish',
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 5,     // この形式を選んだときの参加人数
+    family: 'number', // Number N としてまとめて選ぶ
     name: 'Swedish N',
     title: c => `Swedish ${c.target}`,
     usesSlots: true,
@@ -265,6 +285,10 @@
   };
 
   RULES.nbyn = {
+    course: 'by',
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 5,     // この形式を選んだときの参加人数
+    family: 'number', // Number N としてまとめて選ぶ
     name: 'N by N',
     title: c => `${c.wrongInit} by ${c.wrongInit}`,
     usesSlots: true,
@@ -309,6 +333,8 @@
     return sets[Math.min(g.set, sets.length - 1)];
   }
   RULES.ninehundred = {
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 9,     // この形式を選んだときの参加人数
     name: 'Nine Hundred（セット制）',
     title: () => 'Nine Hundred',
     usesSlots: false,
@@ -361,6 +387,8 @@
   };
 
   RULES.triple7 = {
+    group: 'abc',   // ルール選択の区分（abc / その他）
+    players: 3,     // この形式を選んだときの参加人数
     name: 'トリプルセブン（セット先取）',
     title: () => 'トリプルセブン',
     usesSlots: false,
@@ -421,6 +449,8 @@
   // 相手チームの誰かが誤答すると、解答権を失った番号は「1回誤答した状態」で復活する。
   const aqlN = g => Math.max(1, num(g.cfg.slots, 5));
   RULES.aql = {
+    group: 'other',   // ルール選択の区分（abc / その他）
+    players: 10,     // この形式を選んだときの参加人数
     name: 'AQL（2チーム対抗）',
     title: () => 'AQL',
     usesSlots: false,
