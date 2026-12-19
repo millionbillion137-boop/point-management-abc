@@ -50,6 +50,17 @@
     .rule-title { font-size: 1.25rem; width: 100%; }
     .team-head { display: flex; align-items: baseline; gap: 10px; margin: 14px 4px 6px; }
     .team-head b { font-size: 1.1rem; }
+    .team-head { flex-wrap: wrap; }
+    .pos-btn { margin-left: auto; padding: .3em .7em; font-size: .9rem; }
+    .pos-edit { width: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px; border-radius: 8px; background: #fffbeb; }
+    .pos-row { display: inline-flex; align-items: center; gap: 6px; }
+    .seg { display: inline-flex; }
+    .seg button { padding: .25em .7em; border-radius: 0; }
+    .seg button:first-child { border-radius: 8px 0 0 8px; }
+    .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+    .seg button.on { background: #1d2330; color: #fff; border-color: #1d2330; }
+    body.dark .seg button.on { background: #e5e7eb; color: #111827; border-color: #e5e7eb; }
+    body.dark .pos-edit { background: #2a2414; }
     .team-score { font-size: 1.6rem; font-weight: 800; }
     button.danger { color: #b91c1c; border-color: #fca5a5; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
@@ -310,6 +321,7 @@
     const STORAGE_KEY = 'scoreapp_state_v2';
     const ROOM_KEY = 'scoreapp_last_room';
     const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    let posEdit = null;   // TOMOE のポジション変更を編集中のチーム { team, pos }
     const defaultState = () => ({
       rule: 'rentou',
       cfgs: {},          // 形式ごとの数値設定（形式を切り替えても残る）
@@ -322,7 +334,7 @@
       const d = defaultState();
       const out = { ...d, ...(s && typeof s === 'object' ? s : {}) };
       if (!Array.isArray(out.players)) out.players = d.players;
-      out.players = out.players.map(p => ({ id: String(p.id || newId()), name: String(p.name ?? ''), name2: String(p.name2 ?? ''), aff: String(p.aff ?? ''), adv: Number(p.adv) || 0 }));
+      out.players = out.players.map(p => ({ id: String(p.id || newId()), name: String(p.name ?? ''), name2: String(p.name2 ?? ''), aff: String(p.aff ?? ''), adv: Number(p.adv) || 0, ...(p.pos === 'a' || p.pos === 'b' ? { pos: p.pos } : {}) }));
       if (!Array.isArray(out.events)) out.events = [];
       if (!out.cfgs || typeof out.cfgs !== 'object') out.cfgs = {};
       out.timer = { ...d.timer, ...(out.timer || {}) };
@@ -428,7 +440,9 @@
             return `${head}<div class="sp-row">
             <span class="p-seat">${k + 1}</span>
             <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
-            <input class="nm" data-name2-of="${id}" data-fkey="name2-${id}" value="${esc(sp.name2 || '')}" placeholder="2人目" />
+            ${rule.pairs ? `<input class="nm" data-name2-of="${id}" data-fkey="name2-${id}" value="${esc(sp.name2 || '')}" placeholder="2人目" />` : ''}
+            ${rule.positions ? (() => { const cur = sp.pos || (k === 0 ? 'a' : 'b');
+              return `<span class="seg">${['a', 'b'].map(x => `<button data-act="spos" data-id="${id}" data-pos="${x}" class="${cur === x ? 'on' : ''}">${x === 'a' ? 'α' : 'β'}</button>`).join('')}</span>`; })() : ''}
             <input class="aff" data-aff-of="${id}" data-fkey="aff-${id}" value="${esc(sp.aff || '')}" placeholder="所属" />
             <button data-act="up" data-id="${id}" ${k === 0 ? 'disabled' : ''}>↑</button>
             <button data-act="down" data-id="${id}" ${k === slots - 1 ? 'disabled' : ''}>↓</button>
@@ -469,9 +483,24 @@
         $('timerCtl').style.display = hasTimer() ? '' : 'none';
 
         // プレイヤー
-        const teamHead = (p, i) => g.rule.teams && p.team >= 0 && (i === 0 || g.players[i - 1].team !== p.team)
-          ? `<div class="team-head"><b>${esc(g.teamNames[p.team])}</b><span class="team-score">${esc(g.teamScores[p.team])}</span>
-              <span class="muted">${g.players.filter(q => q.team === p.team).map(q => q.pts).join(' × ')}</span></div>` : '';
+        const teamHead = (p, i) => {
+          if (!(g.rule.teams && p.team >= 0 && (i === 0 || g.players[i - 1].team !== p.team))) return '';
+          const t = p.team;
+          // ポジション変更（TOMOE）：ボタンで編集を開き、α/βを選んで確定する
+          let posUi = '';
+          if (g.rule.changePositions) {
+            const left = g.posLeft ? g.posLeft[t] : 0;
+            if (posEdit && posEdit.team === t && !g.over && left > 0) {
+              posUi = `<div class="pos-edit">${g.players.filter(q => q.team === t).map(q => `<span class="pos-row"><span>${esc(q.name || q.call)}</span><span class="seg">${['a', 'b'].map(x =>
+                `<button data-pe="${esc(q.id)}" data-pos="${x}" class="${(posEdit.pos[q.id] || q.pos) === x ? 'on' : ''}">${x === 'a' ? 'α' : 'β'}</button>`).join('')}</span></span>`).join('')}
+                <span class="bar"><button data-pe-ok="${t}">変更を確定</button><button data-pe-cancel="1">やめる</button></span></div>`;
+            } else {
+              posUi = `<button class="pos-btn" data-pe-open="${t}" ${g.over || left <= 0 ? 'disabled' : ''}>ポジション変更${left > 0 ? `（残り${left}回）` : '（使用済み）'}</button>`;
+            }
+          }
+          return `<div class="team-head"><b>${esc(g.teamNames[t])}</b><span class="team-score">${esc(g.teamScores[t])}</span>
+              <span class="muted">${esc(g.teamFormulas ? g.teamFormulas[t] : '')}</span>${posUi}</div>`;
+        };
         $('playerList').innerHTML = g.players.map((p, i) => teamHead(p, i) + (() => {
           const id = esc(p.id);
           return `
@@ -534,7 +563,7 @@
             <div class="d-team-name">${esc(g.teamNames[t])}${resText ? `<span class="d-team-res">${resText}</span>` : ''}</div>
             <div class="d-team-score">${esc(g.teamScores[t])}</div>
           </div>
-          <div class="d-team-formula">${ms.map(([p]) => esc(p.pts)).join(' × ')}</div>
+          <div class="d-team-formula">${esc(g.teamFormulas ? g.teamFormulas[t] : '')}</div>
           <div class="d-team-grid" style="grid-template-columns:repeat(${Math.max(ms.length, 1)}, minmax(0, 1fr))">
             ${ms.map(([p, i]) => colHtml(p, i)).join('')}
           </div>
@@ -641,9 +670,13 @@
         case 'up': case 'down': {
           const j = b.dataset.act === 'up' ? i - 1 : i + 1;
           if (j < 0 || j >= state.players.length) return;
+          if (game.rule.positions) [i, j].forEach(x => { if (game.players[x] && !state.players[x].pos) state.players[x].pos = (x % game.cfg.slots) === 0 ? 'a' : 'b'; });
           [state.players[i], state.players[j]] = [state.players[j], state.players[i]];
           saveState(); break;
         }
+        case 'spos':   // 最初のポジション（設定画面）
+          state.players[i].pos = b.dataset.pos;
+          saveState(); break;
         case 'del':
           if (!confirm(`${state.players[i].name || 'このプレイヤー'} を削除しますか？`)) return;
           state.players.splice(i, 1);
@@ -651,6 +684,20 @@
       }
     }
     $('playerList').addEventListener('click', onPlayerClick);
+    // ポジション変更の編集（確定するまでは この端末の中だけ。宣言は上の方）
+    $('playerList').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.peOpen != null) { posEdit = { team: Number(b.dataset.peOpen), pos: {} }; render(); }
+      else if (b.dataset.pe) { posEdit.pos[b.dataset.pe] = b.dataset.pos; render(); }
+      else if (b.dataset.peCancel) { posEdit = null; render(); }
+      else if (b.dataset.peOk != null) {
+        const ev = { t: 'pos', team: Number(b.dataset.peOk), pos: {} };
+        game.players.filter(q => q.team === ev.team).forEach(q => { ev.pos[q.id] = posEdit.pos[q.id] || q.pos; });
+        posEdit = null;
+        addEvent(ev);
+      }
+    });
     $('setPlayers').addEventListener('click', onPlayerClick);
     // 名前などは入力確定時（Enter・欄から離れたとき）に反映する。日本語入力の途中で再描画しないため。
     $('setPlayers').addEventListener('change', e => {
@@ -679,7 +726,7 @@
       const rows = $('bulkNames').value.split('\n').map(s => s.trim()).filter(Boolean)
         .map(line => {
           const [nm, ...rest] = line.split(/[,，、\t]/);
-          const [name, name2 = ''] = QR.RULES[state.rule].teams ? nm.split(/[\/／]/).map(x => x.trim()) : [nm.trim()];   // AQLは「名前1/名前2」で2人
+          const [name, name2 = ''] = QR.RULES[state.rule].pairs ? nm.split(/[\/／]/).map(x => x.trim()) : [nm.trim()];   // AQLは「名前1/名前2」で2人
           return { name, name2, aff: rest.join(' ').trim() };
         });
       if (!rows.length) return;

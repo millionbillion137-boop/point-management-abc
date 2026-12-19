@@ -142,14 +142,14 @@
     }),
   };
 
-  // +N/−M：正解でN点、誤答でM点減。勝ち抜け点は任意
+  // NewYork（+N/−M）：正解でN点、誤答でM点減。勝ち抜け点は任意
   RULES.plusminus = {
     group: 'other',   // ルール選択の区分（abc / その他）
     players: 1,     // この形式を選んだときの参加人数
-    name: '+N/−M',
-    title: c => `+${c.plus}/−${c.minus}`,
+    name: 'NewYork',
+    title: c => `NewYork（+${c.plus}/−${c.minus}）`,
     usesSlots: true,
-    defaults: { plus: 1, minus: 1, target: 0, slots: 0 },
+    defaults: { plus: 1, minus: 1, target: 10, slots: 0 },
     fields: [
       { k: 'plus', label: '正解で増える点', min: 0 },
       { k: 'minus', label: '誤答で減る点', min: 0 },
@@ -452,6 +452,7 @@
     usesSlots: false,
     usesAdv: false,
     teams: true,
+    pairs: true,   // 1つの番号に名前を2人まで
     defaults: { slots: 5, target: 200, maxQ: 40, lockFrom: 2, teamA: 'チームA', teamB: 'チームB' },
     fields: [
       { k: 'slots', label: '1チームの番号の数', min: 1 },
@@ -507,6 +508,7 @@
     prepareCompare(g) {
       g.teamScores = [this.score(g, 0), this.score(g, 1)];
       g.teamNames = [g.cfg.teamA, g.cfg.teamB];
+      g.teamFormulas = [0, 1].map(t => this.members(g, t).map(p => p.pts).join(' × '));
       g.players.forEach(p => { p._team = p.team >= 0 ? g.teamScores[p.team] : -1; });
     },
     compare: (a, b) => b._team - a._team || a.seed - b.seed,
@@ -523,6 +525,94 @@
     },
     header(g) {
       const maxQ = num(g.cfg.maxQ, 40);
+      if (g.over) return '試合終了';
+      return maxQ ? `第${Math.min(g.q, maxQ)}問 / ${maxQ}問` : `第${g.q}問`;
+    },
+  };
+
+  // TOMOE 3X3：各チームのメンバーがαとβのポジションに分かれ、チーム得点は α×β（どちらも初期値1）。
+  // 正解でその人のポジションに+1。誤答した人は、チームの誰かが正解するまで解答できない。
+  // 先に目標点に達するか、問題数を読み切った時点で得点の高いほうが勝ち。
+  // ポジション変更は1チームにつき決まった回数まで（3人全員を片方のポジションにしてもよい）。
+  RULES.tomoe = {
+    group: 'other',
+    players: 6,
+    name: 'TOMOE 3X3',
+    title: () => 'TOMOE 3X3',
+    usesSlots: false,
+    usesAdv: false,
+    teams: true,
+    positions: true,   // 参加者ごとに初期ポジション（α/β）を選ぶ
+    defaults: { slots: 3, target: 25, maxQ: 30, changes: 1, teamA: 'チームA', teamB: 'チームB' },
+    fields: [
+      { k: 'slots', label: '1チームの人数', min: 1 },
+      { k: 'target', label: '勝利の得点（以上）', min: 1 },
+      { k: 'maxQ', label: '問題数（0=制限なし）', min: 0 },
+      { k: 'changes', label: 'ポジション変更の回数（1チームあたり）', min: 0 },
+    ],
+    hint: () => 'チーム名・名前・最初のポジション（α/β）は、下の参加者欄でチームごとに入力します。',
+    adjust: [],
+    init(p, c, sp) {
+      const n = Math.max(1, num(c.slots, 3));
+      p.team = p.seed < n ? 0 : p.seed < n * 2 ? 1 : -1;
+      p.num = (p.seed % n) + 1;
+      p.pos = sp && (sp.pos === 'a' || sp.pos === 'b') ? sp.pos : (p.num === 1 ? 'a' : 'b');
+      p.correct = 0; p.locked = false;
+    },
+    setup(g) { g.posPts = [{ a: 1, b: 1 }, { a: 1, b: 1 }]; g.posChanges = [0, 0]; },
+    canAnswer: (g, p) => p.team >= 0 && !p.locked,
+    members: (g, t) => g.players.filter(p => p.team === t),
+    score: (g, t) => g.posPts[t].a * g.posPts[t].b,
+    formula: (g, t) => `α ${g.posPts[t].a} × β ${g.posPts[t].b}`,
+    correct(g, p) {
+      g.posPts[p.team][p.pos]++;
+      p.correct++;
+      this.members(g, p.team).forEach(q => { q.locked = false; });   // チームの誰かの正解で解答権が戻る
+      this.check(g, p);
+    },
+    wrong(g, p) { p.locked = true; },
+    // ポジション変更：{ t:'pos', team, pos: { [id]: 'a'|'b' } }
+    changePositions(g, team, pos) {
+      if (g.over || (team !== 0 && team !== 1)) return false;
+      if (g.posChanges[team] >= num(g.cfg.changes, 1)) return false;
+      this.members(g, team).forEach(p => { if (pos && (pos[p.id] === 'a' || pos[p.id] === 'b')) p.pos = pos[p.id]; });
+      g.posChanges[team]++;
+      g.msg = `${[g.cfg.teamA, g.cfg.teamB][team]} がポジションを変更`;
+      return true;
+    },
+    finish: (g, winner, why) => RULES.aql.finish(g, winner, why),
+    check(g, p) {
+      if (g.over || p.team < 0) return;
+      const target = num(g.cfg.target, 25);
+      for (const t of [0, 1]) if (this.score(g, t) >= target) return this.finish(g, t, `${target}点到達`);
+    },
+    onQuestionEnd(g) {
+      const maxQ = num(g.cfg.maxQ, 30);
+      if (g.over || !maxQ || g.q <= maxQ) return;
+      const a = this.score(g, 0), b = this.score(g, 1);
+      this.finish(g, a > b ? 0 : b > a ? 1 : -1, `${maxQ}問終了`);
+    },
+    prepareCompare(g) {
+      g.teamScores = [this.score(g, 0), this.score(g, 1)];
+      g.teamNames = [g.cfg.teamA, g.cfg.teamB];
+      g.teamFormulas = [this.formula(g, 0), this.formula(g, 1)];
+      g.posLeft = [0, 1].map(t => Math.max(0, num(g.cfg.changes, 1) - g.posChanges[t]));
+      g.players.forEach(p => { p._team = p.team >= 0 ? g.teamScores[p.team] : -1; });
+    },
+    compare: (a, b) => b._team - a._team || a.seed - b.seed,
+    view(g, p) {
+      const P = p.pos === 'a' ? 'α' : 'β';
+      return {
+        main: p.team < 0 ? '—' : g.posPts[p.team][p.pos],
+        label: p.team < 0 ? '—' : `${'AB'[p.team]}${p.num} ${P}`,
+        top: P,
+        sub: [`正解 ${p.correct}`],
+        badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : [],
+        dim: p.locked,
+      };
+    },
+    header(g) {
+      const maxQ = num(g.cfg.maxQ, 30);
       if (g.over) return '試合終了';
       return maxQ ? `第${Math.min(g.q, maxQ)}問 / ${maxQ}問` : `第${g.q}問`;
     },
@@ -551,15 +641,16 @@
     };
     (state.players || []).forEach((sp, i) => {
       // チーム戦（AQL）は1つの番号に名前を1人か2人。メッセージなどでは「名前・名前」とつなげて使う
-      const names = [sp.name, rule.teams ? sp.name2 : ''].map(x => String(x || '').trim()).filter(Boolean);
+      const names = [sp.name, rule.pairs ? sp.name2 : ''].map(x => String(x || '').trim()).filter(Boolean);
       const p = { id: sp.id, name: names.join('・'), call: names.join('・') || `${i + 1}番席`, names, seed: i, adv: rule.usesAdv ? num(sp.adv, 0) : 0, status: 'active', order: 0 };
-      rule.init(p, cfg);
+      rule.init(p, cfg, sp);
       g.players.push(p);
       g.byId[p.id] = p;
     });
     // 通常は正解・誤答・スルーのどれでも次の問題へ進む。
     // エンドレスチャンスでは誤答しても同じ問題が続き、その問題で誤答した人は解答できない。
     // 正解・スルー、または解答できる人が全員誤答したら次の問題へ。
+    if (rule.setup) rule.setup(g);
     const endless = !!state.endless;
     g.endless = endless;
     g.locked = new Set();
@@ -588,6 +679,9 @@
         case 'thru':
           if (g.over) return;
           endQuestion();
+          break;
+        case 'pos':
+          if (!rule.changePositions || !rule.changePositions(g, e.team, e.pos)) return;
           break;
         case 'start':
           if (rule.startSet) rule.startSet(g);
