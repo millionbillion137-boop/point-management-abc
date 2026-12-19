@@ -133,7 +133,11 @@
     .d-names2 .d-name { height: auto; justify-content: flex-start; gap: .25em; }
     .d-name .rot, .d-aff .rot { transform: rotate(90deg); }
     .d-top { text-align: center; font-weight: 900; font-size: min(5cqh, 18cqw); line-height: 1.4; background: rgba(0,0,0,.35); color: #e2e8f0; }
-    .d-marks.yellow span.on { background: #facc15; border-color: #fde68a; }   /* 500問耐久：イエローカード */
+    /* 500問耐久：イエローカード・レッドカードは縦長の長方形 */
+    .d-marks.yellow { gap: 4cqw; margin-top: 1cqh; }
+    .d-marks.yellow span { width: min(6cqh, 20cqw); height: min(9cqh, 30cqw); border-radius: 3px; }
+    .d-marks.yellow span.on { background: #facc15; border-color: #fde68a; }
+    .d-marks.yellow span.red { background: #dc2626; border-color: #fca5a5; }
     .d-top.moved { color: #facc15; }   /* TOMOE：ポジション変更で動いた人 */
     .d-team { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; padding: 1vh 1vw; border-radius: 1vw; background: rgba(255,255,255,.03); }
     .d-teams-gap { width: 2vw; }
@@ -602,7 +606,7 @@
         const v = p.view;
         const aff = (state.players[i] && state.players[i].aff) || '';
         const cls = [g.rule.teams ? '' : p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
-        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''} ${esc(v.marks.cls || '')}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}</div>` : '';
+        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''} ${esc(v.marks.cls || '')}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}${v.redCard ? '<span class="red"></span>' : ''}</div>` : '';
         const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, k) => `<span class="${k < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
         const badges = `<div class="d-badges">${(v.badges || []).map(b => `<span class="d-badge ${esc(b.cls)}">${esc(b.text)}</span>`).join('')}</div>`;
         // 文字数に合わせて、名前プレートに収まる大きさにする
@@ -634,7 +638,7 @@
             ${stars}
             <div class="d-score" ${scoreSize}>${esc(scoreText)}</div>
             ${showDetail ? (v.sub || []).map(t => `<div class="d-sub">${esc(t)}</div>`).join('') : ''}
-            ${showDetail ? marks : ''}
+            ${showDetail || g.ruleKey === 'endurance' ? marks : '' /* 500問耐久は失格後もカードを出す */}
           </div>
         </div></div>`;
     }

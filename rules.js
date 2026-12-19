@@ -546,7 +546,7 @@
     usesAdv: false,
     hasSets: true,
     redCard: true,   // 管理画面にレッドカード問題の抽選を出す
-    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, sdQ: 3, redCount: 3 },
+    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, sdQ: 3, redCount: 2 },
     fields: [
       { k: 'perSet', label: '1セットの問題数', min: 1 },
       { k: 'sets', label: 'セット数（最後が最終セット）', min: 1 },
@@ -560,7 +560,7 @@
     ],
     hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。最終セットで誤答した人は、スターがあれば1つ使ってレッドカードを回避します。',
     adjust: [],
-    init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.starSet = false; p.correct = 0; p.wrongs = 0; },
+    init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.red = false; p.starSet = false; p.correct = 0; p.wrongs = 0; },
     setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
     // 最下位決定サドンデス中は g.sd = { ids: 残っている候補, q: 終わった問題数, out: 誤答した人, last: 直前の結果, notes: セット終了時の案内 }
     canAnswer(g, p) { return !g.sd || g.sd.ids.includes(p.id); },
@@ -586,10 +586,10 @@
       if (g.sd) { g.sd.out = [p.id]; g.sd.last = `${p.call} 誤答`; return; }
       g.msg = ''; g.setStarted = true;
       p.pts -= num(g.cfg.minus, 1); p.wrongs++;
-      if (this.isRed(g)) { lose(g, p); g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
+      if (this.isRed(g)) { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
       else if (this.isFinal(g)) {
         if (p.stars > 0) { p.stars--; g.msg = `${p.call} スターを使ってレッドカードを回避`; }
-        else { lose(g, p); g.msg = `${p.call} レッドカード → 失格`; }
+        else { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード → 失格`; }
       }
       this.checkLast(g);
     },
@@ -674,6 +674,7 @@
       main: p.pts,
       stars: p.stars > 0 ? { got: p.stars, max: p.stars } : null,
       marks: { used: Math.min(p.yellow, num(g.cfg.yellowOut, 2)), max: num(g.cfg.yellowOut, 2), label: 'イエロー', cls: 'yellow' },
+      redCard: p.red,
       info: [`正解 ${p.correct}`, `誤答 ${p.wrongs}`],
       badges: g.sd && g.sd.ids.includes(p.id) ? [{ text: 'サドンデス', cls: 'sd' }] : [],
     }),
