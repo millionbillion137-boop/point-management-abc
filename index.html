@@ -63,6 +63,9 @@
     body.dark .pos-edit { background: #2a2414; }
     .team-score { font-size: 1.6rem; font-weight: 800; }
     button.danger { color: #b91c1c; border-color: #fca5a5; }
+    #redBox { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #redBox input { width: 4.5em; }
+    .red-now { color: #fff; background: #dc2626; padding: .15em .6em; border-radius: 6px; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
     .timer-ctl .t { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; min-width: 4.2em; }
@@ -82,6 +85,7 @@
     .p-sub .tag.rest { background: #bfdbfe; color: #1e3a8a; }
     .p-sub .tag.st-win { background: #e11d48; color: #fff; }
     .p-sub .tag.st-lose { background: #6b7280; color: #fff; }
+    .p-sub .tag.sd { background: #f97316; color: #fff; }
     .ox { flex-shrink: 0; width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
     .ox.o { color: #dc2626; border-color: #fca5a5; }
     .ox.x { color: #2563eb; border-color: #93c5fd; }
@@ -129,6 +133,13 @@
     .d-names2 .d-name { height: auto; justify-content: flex-start; gap: .25em; }
     .d-name .rot, .d-aff .rot { transform: rotate(90deg); }
     .d-top { text-align: center; font-weight: 900; font-size: min(5cqh, 18cqw); line-height: 1.4; background: rgba(0,0,0,.35); color: #e2e8f0; }
+    /* 500問耐久：イエローカード・レッドカードは縦長の長方形 */
+    .d-marks.yellow { gap: 4cqw; margin-top: 1cqh; }
+    .d-marks.yellow span { width: min(6cqh, 20cqw); height: min(9cqh, 30cqw); border-radius: 3px; }
+    .d-marks.yellow span.on { background: #facc15; border-color: #fde68a; }
+    .d-marks.yellow span:not(.on):not(.red) { display: none; }   /* まだもらっていないカードの枠は出さない */
+    .d-marks.yellow span.red { background: #dc2626; border-color: #fca5a5; }
+    .d-top.moved { color: #facc15; }   /* TOMOE：ポジション変更で動いた人 */
     .d-team { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1vh; padding: 1vh 1vw; border-radius: 1vw; background: rgba(255,255,255,.03); }
     .d-teams-gap { width: 2vw; }
     .d-team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; border-bottom: .4vh solid #4b5878; padding-bottom: .5vh; }
@@ -144,6 +155,7 @@
     .d-badge { width: 100%; text-align: center; font-size: min(4.5cqh, 14cqw); font-weight: 900; padding: .15em 0; background: #facc15; color: #422006; }
     .d-badge.rest { background: #60a5fa; color: #0b1a3a; }
     .d-badge.out { background: #64748b; color: #fff; }
+    .d-badge.sd { background: #f97316; color: #fff; }
     .d-scoreplate { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
       background: #0d1220; border: max(2px, .5cqw) solid #2a3350; border-radius: 3cqw; }
     .d-score { font-size: min(16cqh, 52cqw); font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fde047; }
@@ -189,6 +201,7 @@
     body.dark .p-sub .tag { background: #78350f; color: #fde68a; }
     body.dark .p-sub .tag.st-win { background: #e11d48; color: #fff; }
     body.dark .p-sub .tag.st-lose { background: #4b5563; color: #fff; }
+    body.dark .p-sub .tag.sd { background: #c2410c; color: #fff; }
     body.dark #exitDisplayBtn { background: #fff; color: #111; }
     @media (max-width: 480px) {
       .ox { width: 2.5em; height: 2.5em; font-size: 1.1rem; }
@@ -241,6 +254,7 @@
       </div>
       <div class="msg" id="msgLabel"></div>
       <div id="playoffBox"></div>
+      <div id="redBox" style="display:none"></div>
       <div class="timer-ctl" id="timerCtl">
         <span class="muted">タイマー</span>
         <span class="t" id="timerLabel">--:--</span>
@@ -321,7 +335,8 @@
     const STORAGE_KEY = 'scoreapp_state_v2';
     const ROOM_KEY = 'scoreapp_last_room';
     const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    let posEdit = null;   // TOMOE のポジション変更を編集中のチーム { team, pos }
+    let posEdit = null;
+    let redCountDraft = null;   // レッドカード問題の数（抽選前に入力中の値）   // TOMOE のポジション変更を編集中のチーム { team, pos }
     const defaultState = () => ({
       rule: 'rentou',
       cfgs: {},          // 形式ごとの数値設定（形式を切り替えても残る）
@@ -388,8 +403,8 @@
     function subText(p) {
       const v = p.view;
       const parts = [];
-      (v.sub || []).forEach(s => parts.push(esc(s)));
-      if (v.marks) parts.push(`${game.ruleKey === 'swedish' ? '×' : '誤答'} ${v.marks.used}/${v.marks.max}`);
+      [...(v.sub || []), ...(v.info || [])].forEach(s => parts.push(esc(s)));   // info は管理画面だけ
+      if (v.marks) parts.push(`${v.marks.label || (game.ruleKey === 'swedish' ? '×' : '誤答')} ${v.marks.used}/${v.marks.max}`);
       if (v.stars) parts.push(`セット ${v.stars.got}`);
       (v.badges || []).forEach(b => parts.push(`<span class="tag ${esc(b.cls)}">${esc(b.text)}</span>`));
       return parts.join('　') + ' ' + statusTag(p);
@@ -473,8 +488,18 @@
             ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
-        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : 'セット終了（勝ち抜け・失格を判定）';
-        $('setBtn').disabled = g.over;
+        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・失格を判定）';
+        // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。結果は管理画面だけに出す
+        $('redBox').style.display = rule.redCard && !g.over ? '' : 'none';
+        if (rule.redCard && !g.over) {
+          const list = g.redQs.length ? g.redQs.map(n => `${n}`).join('・') + '問目' : 'なし';
+          const now = rule.isRed(g) ? '<b class="red-now">この問題はレッドカード問題</b>' : '';
+          $('redBox').innerHTML = !g.setStarted
+            ? `<b>レッドカード問題</b> <input type="number" id="redCount" data-fkey="redCount" min="0" max="${esc(g.cfg.perSet)}" value="${esc(redCountDraft ?? g.cfg.redCount)}" /> 問
+               <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
+            : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
+        }
+        $('setBtn').disabled = g.over || !!g.sd;   // サドンデス中はセット終了を押せない
         const timeRace = g.ruleKey === 'ninehundred';
         $('startBtn').style.display = timeRace && !g.running && !g.over ? '' : 'none';
         if (timeRace) $('setBtn').style.display = g.running ? '' : 'none';
@@ -556,6 +581,11 @@
       grid.style.maxWidth = '100%';
       grid.innerHTML = [0, 1].map(t => {
         const ms = g.players.map((p, i) => [p, i]).filter(([p]) => p.team === t);
+        // TOMOE：α席を画面の内側（チームAは右端、チームBは左端）に寄せる。同じポジションの中は座席順
+        if (g.rule.positions) {
+          const inner = t === 0 ? 1 : -1;
+          ms.sort(([a], [b]) => ((a.pos === 'a') - (b.pos === 'a')) * inner || a.seed - b.seed);
+        }
         const res = g.over ? (g.winnerTeam === t ? 'win' : g.winnerTeam < 0 ? 'draw' : 'lose') : '';
         const resText = { win: '勝利', lose: '敗退', draw: '引き分け' }[res] || '';
         return `<div class="d-team ${res}">
@@ -577,7 +607,7 @@
         const v = p.view;
         const aff = (state.players[i] && state.players[i].aff) || '';
         const cls = [g.rule.teams ? '' : p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
-        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}</div>` : '';
+        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''} ${esc(v.marks.cls || '')}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}${v.redCard ? '<span class="red"></span>' : ''}</div>` : '';
         const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, k) => `<span class="${k < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
         const badges = `<div class="d-badges">${(v.badges || []).map(b => `<span class="d-badge ${esc(b.cls)}">${esc(b.text)}</span>`).join('')}</div>`;
         // 文字数に合わせて、名前プレートに収まる大きさにする
@@ -596,7 +626,7 @@
         const showDetail = g.rule.teams || p.status === 'active';
         return `<div class="d-cell"><div class="d-col ${cls}">
           <div class="d-plate">
-            ${v.top ? `<div class="d-top">${esc(v.top)}</div>` : ''}
+            ${v.top ? `<div class="d-top ${esc(v.topCls || '')}">${esc(v.top)}</div>` : ''}
             <div class="d-namebox">
               ${names.length > 1
                 ? `<div class="d-names2">${names.map(nm => `<div class="d-name" style="font-size:${nameSize}">${vtext(nm)}</div>`).join('')}</div>`
@@ -609,7 +639,7 @@
             ${stars}
             <div class="d-score" ${scoreSize}>${esc(scoreText)}</div>
             ${showDetail ? (v.sub || []).map(t => `<div class="d-sub">${esc(t)}</div>`).join('') : ''}
-            ${showDetail ? marks : ''}
+            ${showDetail || g.ruleKey === 'endurance' ? marks : '' /* 500問耐久は失格後もカードを出す */}
           </div>
         </div></div>`;
     }
@@ -739,6 +769,17 @@
     $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
     $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
+    // レッドカード問題の抽選：1〜（1セットの問題数）から重ならないように選ぶ
+    $('redBox').addEventListener('input', e => { if (e.target.id === 'redCount') redCountDraft = e.target.value; });
+    $('redBox').addEventListener('click', e => {
+      if (e.target.id !== 'redDrawBtn') return;
+      const per = Math.max(1, Number(game.cfg.perSet) || 50);
+      const n = Math.max(0, Math.min(per, Math.round(Number($('redCount').value) || 0)));
+      const pool = Array.from({ length: per }, (_, i) => i + 1);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      redCountDraft = n;   // 次のセットも同じ数を初期値にする
+      addEvent({ t: 'redDraw', qs: pool.slice(0, n).sort((a, b) => a - b) });
+    });
     // セット開始：表示画面の点数を隠す（タイマーは別にスタートを押す）
     $('startBtn').onclick = () => addEvent({ t: 'start' });
     $('setBtn').onclick = () => {
