@@ -331,7 +331,7 @@
   RULES.ninehundred = {
     group: 'abc',   // ルール選択の区分（abc / その他）
     players: 9,     // この形式を選んだときの参加人数
-    name: 'Nine Hundred（セット制）',
+    name: 'Nine Hundred',
     title: () => 'Nine Hundred',
     usesSlots: false,
     hasSets: true,
@@ -385,7 +385,7 @@
   RULES.triple7 = {
     group: 'abc',   // ルール選択の区分（abc / その他）
     players: 3,     // この形式を選んだときの参加人数
-    name: 'トリプルセブン（セット先取）',
+    name: 'トリプルセブン',
     title: () => 'トリプルセブン',
     usesSlots: false,
     hasSets: true,
@@ -447,7 +447,7 @@
   RULES.aql = {
     group: 'other',   // ルール選択の区分（abc / その他）
     players: 10,     // この形式を選んだときの参加人数
-    name: 'AQL（2チーム対抗）',
+    name: 'AQL',
     title: () => 'AQL',
     usesSlots: false,
     usesAdv: false,
