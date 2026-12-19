@@ -546,7 +546,7 @@
     usesAdv: false,
     hasSets: true,
     redCard: true,   // 管理画面にレッドカード問題の抽選を出す
-    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, redCount: 3 },
+    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, sdQ: 3, redCount: 3 },
     fields: [
       { k: 'perSet', label: '1セットの問題数', min: 1 },
       { k: 'sets', label: 'セット数（最後が最終セット）', min: 1 },
@@ -555,12 +555,15 @@
       { k: 'starPoint', label: 'スターを獲得する点', min: 1 },
       { k: 'starMin', label: '点到達でスターにする人数（これ未満はセット最上位）', min: 1 },
       { k: 'yellowOut', label: '失格になるイエローカードの枚数', min: 1 },
+      { k: 'sdQ', label: '最下位決定サドンデスの問題数', min: 1 },
       { k: 'redCount', label: 'レッドカード問題の数（抽選時の初期値）', min: 0 },
     ],
     hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。最終セットで誤答した人は、スターがあれば1つ使ってレッドカードを回避します。',
     adjust: [],
     init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.starSet = false; p.correct = 0; p.wrongs = 0; },
-    setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; },
+    setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
+    // 最下位決定サドンデス中は g.sd = { ids: 残っている候補, q: 終わった問題数, out: 誤答した人, last: 直前の結果, notes: セット終了時の案内 }
+    canAnswer(g, p) { return !g.sd || g.sd.ids.includes(p.id); },
     isRed: g => g.redQs.includes(g.q),
     isFinal: g => g.set >= num(g.cfg.sets, 10) - 1,
     starByPoint: g => g.setPlayers >= num(g.cfg.starMin, 6),
@@ -572,6 +575,7 @@
       return true;
     },
     correct(g, p) {
+      if (g.sd) { g.sd.ids = g.sd.ids.filter(id => id !== p.id); g.sd.last = `${p.call} 正解で勝ち残り`; return; }
       g.msg = ''; g.setStarted = true;
       p.pts += num(g.cfg.plus, 1); p.correct++;
       if (!this.isFinal(g) && this.starByPoint(g) && !p.starSet && p.pts >= num(g.cfg.starPoint, 10)) {
@@ -579,6 +583,7 @@
       }
     },
     wrong(g, p) {
+      if (g.sd) { g.sd.out = [p.id]; g.sd.last = `${p.call} 誤答`; return; }
       g.msg = ''; g.setStarted = true;
       p.pts -= num(g.cfg.minus, 1); p.wrongs++;
       if (this.isRed(g)) { lose(g, p); g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
@@ -596,11 +601,12 @@
     },
     check() {},
     onQuestionEnd(g) {
+      if (g.sd) { this.sdNext(g); return; }
       g.setStarted = true;
       if (!g.over && g.q > num(g.cfg.perSet, 50)) this.endSet(g);
     },
     endSet(g) {
-      if (g.over) return;
+      if (g.over || g.sd) return;
       const list = active(g).sort((a, b) => b.pts - a.pts || bySeed(a, b));
       const notes = [];
       if (list.length) {
@@ -619,13 +625,41 @@
           list.filter(p => p.pts === top).forEach(p => { p.stars++; notes.push(`${p.call} スター`); });
         }
         if (list.length > 1 && top !== bottom) {
-          list.filter(p => p.pts === bottom).forEach(p => {
-            p.yellow++;
-            if (p.yellow >= num(g.cfg.yellowOut, 2)) { lose(g, p); notes.push(`${p.call} イエロー${p.yellow}枚目 → 失格`); }
-            else notes.push(`${p.call} イエロー`);
-          });
+          const bottoms = list.filter(p => p.pts === bottom);
+          if (bottoms.length === 1) this.giveYellow(g, bottoms, notes);
+          else {
+            // 最下位が並んだら、並んだ人だけでサドンデス（正解で勝ち残り、誤答でその人が最下位）
+            g.sd = { ids: bottoms.map(p => p.id), q: 0, out: null, last: '', notes };
+            g.msg = `第${g.set + 1}セット終了　` + notes.concat(`最下位決定サドンデス: ${bottoms.map(p => p.call).join('・')}`).join('　');
+            return;
+          }
         }
       }
+      this.nextSet(g, notes);
+    },
+    giveYellow(g, ps, notes) {
+      ps.forEach(p => {
+        p.yellow++;
+        if (p.yellow >= num(g.cfg.yellowOut, 2)) { lose(g, p); notes.push(`${p.call} イエロー${p.yellow}枚目 → 失格`); }
+        else notes.push(`${p.call} イエロー`);
+      });
+    },
+    // サドンデスの1問が終わるたびに呼ぶ
+    sdNext(g) {
+      const sd = g.sd;
+      sd.q++;
+      let yellows = null;
+      if (sd.out) yellows = sd.out;                                  // 誤答した人が最下位
+      else if (sd.ids.length <= 1) yellows = sd.ids;                 // 正解で抜けて1人残ったらその人が最下位
+      else if (sd.q >= num(g.cfg.sdQ, 3)) yellows = sd.ids;          // 決まらなければ残り全員
+      if (!yellows) { g.msg = [sd.last, `サドンデス 残り: ${sd.ids.map(id => g.byId[id].call).join('・')}`].filter(Boolean).join('　'); sd.last = ''; return; }
+      const notes = sd.notes.slice();
+      if (sd.last) notes.push(sd.last);
+      g.sd = null;
+      this.giveYellow(g, yellows.map(id => g.byId[id]), notes);
+      this.nextSet(g, notes);
+    },
+    nextSet(g, notes) {
       g.msg = `第${g.set + 1}セット終了　` + notes.join('　');
       g.set++;
       g.q = 1;
@@ -641,12 +675,13 @@
       stars: p.stars > 0 ? { got: p.stars, max: p.stars } : null,
       marks: { used: Math.min(p.yellow, num(g.cfg.yellowOut, 2)), max: num(g.cfg.yellowOut, 2), label: 'イエロー', cls: 'yellow' },
       info: [`正解 ${p.correct}`, `誤答 ${p.wrongs}`],
-      badges: [],
+      badges: g.sd && g.sd.ids.includes(p.id) ? [{ text: 'サドンデス', cls: 'sd' }] : [],
     }),
     header(g) {
       if (g.over && g.players.some(p => p.status === 'win')) return '試合終了';
       if (g.over) return '試合終了（優勝はプレーオフ）';
       const per = num(g.cfg.perSet, 50);
+      if (g.sd) return `第${g.set + 1}セット 最下位決定サドンデス　第${g.sd.q + 1}問 / ${num(g.cfg.sdQ, 3)}問`;
       // レッドカード問題かどうかは表示画面には出さない（管理画面のボタンで分かる）
       return `${this.isFinal(g) ? '最終セット' : `第${g.set + 1}セット`}　第${Math.min(g.q, per)}問 / ${per}問`;
     },
