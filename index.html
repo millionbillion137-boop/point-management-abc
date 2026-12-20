@@ -491,9 +491,9 @@
           </label>
           <label>表示画面のデザイン
             <select id="themeSelect">
+              <option value="simple">シンプル</option>
               <option value="yume">ゆめかわ</option>
               <option value="cyber">サイバー</option>
-              <option value="simple">シンプル</option>
             </select>
           </label>
         </div>
@@ -670,7 +670,7 @@
         $('courseSelect').innerHTML = Object.entries(R).filter(([, r]) => r.family === 'number').map(([k, r]) => `<option value="${k}">${esc(r.name)}</option>`).join('');
         if (rule.family === 'number') $('courseSelect').value = g.ruleKey;
         $('titleInput').value = state.title || '';
-        $('themeSelect').value = state.dispTheme || 'yume';
+        $('themeSelect').value = state.dispTheme || 'simple';
         $('endlessChk').checked = !!state.endless;
         $('ruleHint').textContent = rule.hint ? rule.hint(g.cfg) : '';
         $('cfgFields').innerHTML = rule.fields.map(f => {
@@ -849,7 +849,7 @@
         <div class="scan"></div>`;
     }
     function renderDisplay() {
-      const theme = state.dispTheme || 'yume';
+      const theme = state.dispTheme || 'simple';
       $('displayView').classList.toggle('yume', theme === 'yume');
       $('displayView').classList.toggle('cyber', theme === 'cyber');
       const g = game;
