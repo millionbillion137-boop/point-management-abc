@@ -221,8 +221,8 @@
       background: linear-gradient(rgba(255,255,255,.26), rgba(255,255,255,0)); pointer-events: none; }
     #displayView.yume .d-name { color: #fff; -webkit-text-stroke: .07em #7c3aed; paint-order: stroke fill; }
     #displayView.yume .d-aff { color: #fdf4ff; -webkit-text-stroke: .06em #7c3aed; paint-order: stroke fill; }
-    #displayView.yume .d-top { position: relative; background: linear-gradient(90deg, #f9a8d4, #c4b5fd); color: #fff; -webkit-text-stroke: .06em #7e22ce; paint-order: stroke fill; }
-    #displayView.yume .d-top.moved { background: linear-gradient(90deg, #fde68a, #f9a8d4); color: #7c2d12; text-shadow: none; }
+    #displayView.yume .d-top { position: relative; background: #db2777; color: #fff; -webkit-text-stroke: .06em #7e22ce; paint-order: stroke fill; }
+    #displayView.yume .d-top.moved { background: #facc15; color: #422006; -webkit-text-stroke: 0; text-shadow: none; }
     #displayView.yume .d-badge { position: relative; border-radius: 0 0 5cqw 5cqw;
       background: linear-gradient(90deg, #fbcfe8, #f9a8d4); color: #831843; text-shadow: none; }
     #displayView.yume .d-badge.chain { background: linear-gradient(90deg, #fde68a, #fbcfe8); color: #9d174d; }
@@ -333,7 +333,7 @@
     #displayView.cyber .d-sub { color: #a5f3fc; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-weight: 700; }
     /* 誤答の印などはプログレスバーのような区切りのバーにする */
     #displayView.cyber .d-marks { gap: 1.2cqw; }
-    #displayView.cyber .d-marks span { width: min(5cqh, 16cqw); height: min(1.6cqh, 5cqw); border-radius: 0; border: max(1px, .4cqw) solid #67e8f9; background: rgba(103,232,249,.12);
+    #displayView.cyber .d-marks span { width: min(5cqh, 12cqw); height: min(1.6cqh, 5cqw); border-radius: 0; border: max(1px, .4cqw) solid #67e8f9; background: rgba(103,232,249,.12);
       transform: skewX(-20deg); }
     #displayView.cyber .d-marks span.on { background: #f43f5e; border-color: #fda4af; box-shadow: 0 0 1.2cqw #f43f5e; }
     #displayView.cyber .d-marks.yellow span { width: min(3.2cqh, 11cqw); height: min(4.8cqh, 16cqw); transform: none; }
@@ -365,6 +365,14 @@
     #displayView.cyber .d-team-formula { color: #7dd3fc; font-family: "Orbitron", system-ui, sans-serif; }
     #displayView.cyber .d-team-res { background: #334155; border-radius: 0; }
     #displayView.cyber .d-team.win .d-team-res { background: #e879f9; color: #3b0764; }
+    /* N by N の掛け算の式は大きく */
+    #displayView .d-sub.big { font-size: min(8cqh, 27cqw); }
+    #displayView.yume .d-sub.big { font-size: min(6cqh, 22cqw); }
+    /* 500問耐久で失格した人は「失格」の文字よりカードを大きく */
+    #displayView .d-scoreplate.bigcards .d-score { font-size: min(4.5cqh, 15cqw); }
+    #displayView .d-scoreplate.bigcards .d-marks.yellow span { width: min(7cqh, 24cqw); height: min(10.5cqh, 36cqw); }
+    #displayView.yume .d-scoreplate.bigcards .d-marks.yellow span { width: min(6cqh, 28cqw); height: min(9cqh, 42cqw); }
+    #displayView.yume .d-scoreplate.bigcards .d-score { font-size: min(3.4cqh, 13cqw); }
     #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
     #exitDisplayBtn:hover { opacity: .8; }
     /* ダークモード（管理画面・設定・ルーム入力。表示画面はもともと暗い配色） */
@@ -924,11 +932,11 @@
             </div>
             ${badges}
           </div>
-          <div class="d-scoreplate">
+          <div class="d-scoreplate ${g.ruleKey === 'endurance' && p.status === 'lose' ? 'bigcards' : ''}">
             ${HEART}${RING}
             ${stars}
             <div class="d-score ${scoreCls}">${esc(scoreText)}</div>
-            ${showDetail ? (v.sub || []).map(t => `<div class="d-sub">${esc(t)}</div>`).join('') : ''}
+            ${showDetail ? (v.sub || []).map(t => `<div class="d-sub ${g.ruleKey === 'nbyn' ? 'big' : ''}">${esc(t)}</div>`).join('') : ''}
             ${showDetail || g.ruleKey === 'endurance' ? marks : '' /* 500問耐久は失格後もカードを出す */}
           </div>
         </div></div>`;
