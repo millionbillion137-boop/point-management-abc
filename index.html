@@ -427,6 +427,8 @@
     #displayView.steam .d-title { font-weight: 900; letter-spacing: .14em; color: var(--brass); text-shadow: 0 .3vh 0 #000; }
     #displayView.steam .d-now { color: var(--muted); letter-spacing: .12em; }
     #displayView.steam .d-timer { color: #F2F2F2; }
+    #displayView.yume .d-timer { color: #fff; -webkit-text-stroke: .1em #7c3aed; paint-order: stroke fill; }   /* ゆめかわ：タイマーにふちどり */
+    #displayView.yume .d-timer.low { color: #fecdd3; -webkit-text-stroke-color: #be123c; }
     #displayView.steam .d-msg { align-self: flex-start; color: #1E1E1E; font-weight: 900; padding: .2em 1.4em; letter-spacing: .08em;
       background: linear-gradient(180deg, #d9c491, var(--brass) 45%, #8c7246); box-shadow: inset 0 0 0 .3vh rgba(60,40,10,.45), 0 .4vh .8vh rgba(0,0,0,.6); }
 
@@ -615,6 +617,7 @@
     body.dark .sp-row { border-bottom-color: #232b38; }
     body.dark .msg { color: #fbbf24; }
     body.dark .playoff { background: #2a2414; }
+    .playoff.now { outline: 2px solid #f59e0b; }
     body.dark .player.win { background: #3a1621; }
     body.dark .player.lose { background: #161a20; }
     body.dark .ox.o { color: #f87171; border-color: #7f1d1d; }
@@ -671,6 +674,7 @@
         <button id="thruBtn">スルー</button>
         <button id="startBtn" style="display:none"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
+        <button id="timeUpBtn" style="display:none">時間切れで終了</button>
         <button id="undoBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> 元に戻す</button>
         <button id="resetBtn" class="danger">得点をリセット</button>
         <button id="resetAllBtn" class="danger">全リセット</button>
@@ -1049,7 +1053,7 @@
 
         // 進行
         $('ruleTitle').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
-        $('nowLabel').textContent = g.over ? `${g.header}　（終了）` : g.header;
+        $('nowLabel').textContent = g.poActive ? `${g.header}　（プレーオフ中）` : g.over ? `${g.header}　（終了）` : g.header;
         $('msgLabel').textContent = g.msg || '';
         // 問題CSV：読む問題を出し、判定のあとは答えを見せたまま「次の問題へ」を待つ
         const qa = state.qa && state.qa.list && state.qa.list.length ? state.qa : null;
@@ -1079,12 +1083,17 @@
           : !item ? '<span class="no">問題はここまでです</span>'
           : `<span class="no">${g.qaPending ? '答えを表示中' : '読む問題'}${item.no ? ` No.${esc(item.no)}` : ''}</span>Q. ${esc(item.q).replace(/\n/g, '<br>')}<span class="a">A. ${esc(item.a)}</span>`;
         // ボーダー上の同点（プレーオフ）：結果をボタンで入れる
+        // 早押しプレーオフ：対象者だけ○×を押せる（正解で勝ち抜け・誤答で敗退）。結果を手で入れるボタンも残す
         $('playoffBox').innerHTML = (g.playoff || []).map(po => {
-          const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active');
-          const done = po.ids.length - left.length;
+          const out = po.out || [];
+          const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active' && !out.includes(p.id));
+          const done = po.ids.filter(id => g.byId[id] && g.byId[id].status === po.kind).length;
           if (!left.length || done >= po.n) return '';
           const word = po.kind === 'win' ? '勝ち抜け' : '失格';
-          return `<div class="playoff"><b>プレーオフ（${word} 残り${po.n - done}枠）</b>
+          const now = g.poActive === po;
+          const how = po.kind === 'win' ? '正解で勝ち抜け・誤答で敗退' : '正解で残留・誤答で失格';
+          return `<div class="playoff${now ? ' now' : ''}"><b>${po.kind === 'win' ? '勝ち抜け' : '脱落'}プレーオフ（残り${po.n - done}枠）</b>
+            <span class="muted">${now ? `対象者だけ○×を押せます（${how}）` : 'この前のプレーオフのあとに行います'}</span>
             ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
@@ -1099,11 +1108,14 @@
                <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
             : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
         }
-        $('setBtn').disabled = g.over || !!g.sd;   // サドンデス中はセット終了を押せない
+        $('setBtn').disabled = g.over || !!g.sd || !!g.poActive;   // サドンデス中・プレーオフ中はセット終了を押せない
         const timeRace = g.ruleKey === 'ninehundred';
         $('startBtn').style.display = timeRace && !g.running && !g.over ? '' : 'none';
+        $('startBtn').disabled = !!g.poActive;   // プレーオフが終わるまで次のセットは始めない
         if (timeRace) $('setBtn').style.display = g.running ? '' : 'none';
-        $('thruBtn').style.display = rule.hasSets && g.ruleKey === 'triple7' ? 'none' : '';
+        $('thruBtn').style.display = rule.hasSets && g.ruleKey === 'triple7' && !g.poActive ? 'none' : '';
+        // Number N：制限時間で終了（判定基準で勝ち抜けを決める）
+        $('timeUpBtn').style.display = rule.family === 'number' && !g.over ? '' : 'none';
         $('undoBtn').disabled = !state.events.length;
         $('timerCtl').style.display = hasTimer() ? '' : 'none';
 
@@ -1251,7 +1263,7 @@
       $('displayView').classList.toggle('steam', theme === 'steam');
       const g = game;
       $('dTitle').textContent = state.title || g.title;
-      $('dNow').textContent = g.ruleKey === 'triple7' ? g.header
+      $('dNow').textContent = g.poActive ? 'プレーオフ' : g.ruleKey === 'triple7' ? g.header
         : g.ruleKey === 'ninehundred' ? g.header.replace('（開始前）', '')   // 「開始前」は管理画面だけに出す
         : (g.over ? '終了' : g.header);
       $('dMsg').textContent = g.msg || '';
@@ -1420,6 +1432,12 @@
     const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     function renderTimer() {
       const ms = timerLeft();
+      // Number N：管理画面で残り時間が0になったら、判定基準で勝ち抜けを決める（表示画面の端末は何もしない）
+      if (ms === 0 && state.timer.endsAt && !document.body.classList.contains('display-mode') && game && game.rule.family === 'number' && !game.over) {
+        state.timer.leftMs = 0; state.timer.endsAt = null;
+        setTimeout(() => addEvent({ t: 'timeup' }));
+        return;
+      }
       const text = ms == null ? '' : (ms === 0 ? 'TIME UP' : fmt(ms));
       $('timerLabel').textContent = text || '--:--';
       $('timerStartBtn').textContent = state.timer.endsAt ? 'ストップ' : 'スタート';
@@ -1604,6 +1622,11 @@
       // セットが変わるのでタイマーは初期値に戻す
       state.timer.endsAt = null; state.timer.leftMs = null;
       addEvent({ t: 'set' });
+    };
+    $('timeUpBtn').onclick = () => {
+      if (!confirm('ここで終了して、残りの勝ち抜けを判定基準で決めますか？')) return;
+      state.timer.leftMs = 0; state.timer.endsAt = null;
+      addEvent({ t: 'timeup' });
     };
     $('playoffBox').addEventListener('click', e => {
       const b = e.target.closest('button[data-po]');

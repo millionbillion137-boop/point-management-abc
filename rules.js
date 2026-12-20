@@ -35,6 +35,59 @@
     }
   }
 
+  // 制限時間で終了（Number N）：残りの勝ち抜け枠を判定基準の順に埋める。
+  // 枠の境目で判定基準まで並んだら、その人たちだけで早押しプレーオフ（1問正解で勝ち抜け・1問誤答で敗退）
+  function timeUp(g) {
+    if (g.over || g.timeUp) return false;
+    const rule = g.rule;
+    if (rule.prepareCompare) rule.prepareCompare(g);
+    g.timeUp = true;
+    g.over = true;
+    const slots = num(g.cfg.slots, 0);
+    const need = slots ? slots - g.players.filter(p => p.status === 'win').length : 0;
+    const list = active(g).sort(rule.compare);
+    if (need <= 0 || !list.length) { g.msg = '時間切れで終了'; return true; }
+    if (list.length <= need) { list.forEach(p => win(g, p)); g.msg = '時間切れ：残り全員が勝ち抜け'; return true; }
+    const border = list[need - 1];
+    const crit = rule.crit || (() => 0);
+    if (crit(list[need], border) !== 0) {
+      list.slice(0, need).forEach(p => win(g, p));
+      g.msg = `時間切れ：${list.slice(0, need).map(p => p.call).join('・')} が勝ち抜け`;
+      return true;
+    }
+    const above = list.filter(p => crit(p, border) < 0);
+    const tied = list.filter(p => crit(p, border) === 0);
+    above.forEach(p => win(g, p));
+    g.playoff = [{ kind: 'win', n: need - above.length, ids: tied.map(p => p.id) }];
+    g.msg = `時間切れ：勝ち抜け${need - above.length}枠をプレーオフ（${tied.map(p => p.call).join('・')}）`;
+    return true;
+  }
+
+  // 早押しプレーオフ：判定対象者だけで解答する。
+  // 勝ち抜けのプレーオフは 正解→勝ち抜け／誤答→敗退（プレーオフから外れる）。
+  // 脱落のプレーオフは 正解→残留（プレーオフから外れる）／誤答→失格。
+  // 残り枠と残りの人数が同じになったら、残った人はそのまま決まる。
+  function poState(g, po) {
+    po.out = po.out || [];
+    const done = po.ids.filter(id => g.byId[id] && g.byId[id].status === po.kind).length;
+    const cand = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active' && !po.out.includes(p.id));
+    return { left: po.n - done, cand };
+  }
+  function poSettle(g) {
+    (g.playoff || []).forEach(po => {
+      const { left, cand } = poState(g, po);
+      if (left > 0 && cand.length && cand.length <= left) cand.forEach(p => (po.kind === 'win' ? win : lose)(g, p));
+    });
+    g.poActive = (g.playoff || []).find(po => { const { left, cand } = poState(g, po); return left > 0 && cand.length > 0; }) || null;
+  }
+  function poAnswer(g, p, ok) {
+    const po = g.poActive;
+    if (po.kind === 'win') { if (ok) win(g, p); else po.out.push(p.id); }
+    else { if (ok) po.out.push(p.id); else lose(g, p); }
+    g.msg = `プレーオフ：${p.call} ${ok ? (po.kind === 'win' ? '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : '失格')}`;
+    poSettle(g);
+  }
+
   // 誤答で失格になる回数の表示（0 = 制限なし）
   const wrongMarks = (p, max) => (max > 0 ? { used: p.wrongs, max } : null);
 
@@ -189,7 +242,8 @@
       if (p.pts >= num(g.cfg.target, 10)) win(g, p);
       else if (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong) lose(g, p);
     },
-    compare: (a, b) => b.pts - a.pts || bySeed(a, b),
+    crit: (a, b) => b.pts - a.pts,   // 判定基準：(1)ポイントが多い順
+    compare: (a, b) => RULES.updown.crit(a, b) || bySeed(a, b),
     view: (g, p) => ({ main: p.pts, marks: wrongMarks(p, num(g.cfg.maxWrong, 0)) }),
   };
 
@@ -229,7 +283,8 @@
       if (p.correct >= num(g.cfg.target, 10)) win(g, p);
       else if (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong) lose(g, p);
     },
-    compare: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs || bySeed(a, b),
+    crit: (a, b) => b.correct - a.correct || a.wrongs - b.wrongs,   // 判定基準：(1)正解数 (2)誤答回数が少ない順
+    compare: (a, b) => RULES.freeze.crit(a, b) || bySeed(a, b),
     view: (g, p) => ({
       main: p.correct,
       info: [`誤答 ${p.wrongs}`],   // 管理画面だけに出す
@@ -272,7 +327,8 @@
       if (p.correct >= num(g.cfg.target, 10)) win(g, p);
       else if (p.x >= num(g.cfg.xLimit, 10)) lose(g, p);
     },
-    compare: (a, b) => b.correct - a.correct || a.x - b.x || bySeed(a, b),
+    crit: (a, b) => b.correct - a.correct || a.x - b.x,   // 判定基準：(1)正解数 (2)×の数が少ない順
+    compare: (a, b) => RULES.swedish.crit(a, b) || bySeed(a, b),
     view: (g, p) => {
       const t = swedishTable(g.cfg);
       const next = t[Math.min(Math.max(p.correct, 0), t.length - 1)];
@@ -310,7 +366,8 @@
       if (p.correct * w >= num(g.cfg.target, 100)) win(g, p);
       else if (w <= 0 || (g.cfg.maxWrong > 0 && p.wrongs >= g.cfg.maxWrong)) lose(g, p);
     },
-    compare(a, b) { return b._total - a._total || bySeed(a, b); },
+    crit: (a, b) => b._total - a._total,   // 判定基準：(1)総合ポイントが多い順
+    compare: (a, b) => RULES.nbyn.crit(a, b) || bySeed(a, b),
     prepareCompare(g) { g.players.forEach(p => { p._total = p.correct * this.wp(g, p); }); },
     view(g, p) {
       const w = this.wp(g, p);
@@ -837,7 +894,10 @@
       else if (g.qaOn) { g.qaHeld = headerNow(); g.qaPending = true; }   // 番号は答えを見せている間、この問題のまま表示する
       g.q++; g.locked.clear(); if (rule.onQuestionEnd) rule.onQuestionEnd(g);
     };
-    const ruleOk = p => p && !g.over && !g.qaPending && p.status === 'active' && (!rule.canAnswer || rule.canAnswer(g, p));
+    g.poActive = null;
+    // プレーオフ中は判定対象者だけが解答できる
+    const ruleOk = p => p && !g.qaPending && p.status === 'active' && (g.poActive ? poState(g, g.poActive).cand.includes(p)
+      : !g.over && (!rule.canAnswer || rule.canAnswer(g, p)));
     const canAnswer = p => ruleOk(p) && !g.locked.has(p.id);
 
     (state.events || []).forEach(e => {
@@ -846,12 +906,12 @@
       switch (e.t) {
         case 'o':
           if (!canAnswer(p)) return;
-          rule.correct(g, p);
+          if (g.poActive) poAnswer(g, p, true); else rule.correct(g, p);
           endQuestion();
           break;
         case 'x':
           if (!canAnswer(p)) return;
-          rule.wrong(g, p);
+          if (g.poActive) poAnswer(g, p, false); else rule.wrong(g, p);
           if (!endless) endQuestion();
           else {
             g.locked.add(p.id);
@@ -859,7 +919,7 @@
           }
           break;
         case 'thru':
-          if (g.over || g.qaPending) return;
+          if ((g.over && !g.poActive) || g.qaPending) return;
           endQuestion();
           break;
         case 'next':   // 次の問題へ（問題CSVを読み込んでいるとき）
@@ -872,7 +932,11 @@
         case 'pos':
           if (!rule.changePositions || !rule.changePositions(g, e.team, e.pos)) return;
           break;
+        case 'timeup':   // 制限時間で終了（Number N）
+          if (rule.family !== 'number' || !timeUp(g)) return;
+          break;
         case 'start':
+          if (g.poActive) return;   // プレーオフが終わるまで次のセットは始めない
           if (rule.startSet) rule.startSet(g);
           g.qaRev = -1;
           break;
@@ -881,6 +945,7 @@
           g.qaRev = e.k;
           break;
         case 'set':
+          if (g.poActive) return;   // プレーオフ中はセットを終えない
           if (rule.endSet && !g.over) {
             rule.endSet(g); g.q = 1; g.locked.clear(); g.qaHeld = '';
             if (g.qaDefer) { g.qaLast = { from: g.qaSetFrom, to: g.qaIdx }; g.qaSetFrom = g.qaIdx; g.qaRev = -1; }
@@ -905,6 +970,7 @@
       }
       if (rule.prepareCompare) rule.prepareCompare(g);
       if (rule.usesSlots) checkSlots(g);
+      poSettle(g);   // プレーオフ（手動の勝ち抜け・失格も含めて）の残り枠を確かめる
     });
     if (rule.prepareCompare) rule.prepareCompare(g);
 
@@ -916,6 +982,8 @@
     g.players.forEach(p => {
       p.view = rule.view(g, p);
       p.canAnswer = canAnswer(p);
+      // プレーオフの対象者には印をつける
+      if (g.poActive && poState(g, g.poActive).cand.includes(p)) p.view.badges = [...(p.view.badges || []), { text: 'プレーオフ', cls: 'chain' }];
     });
     g.title = rule.title(cfg);
     g.header = g.qaPending && g.qaHeld ? g.qaHeld : headerNow();
