@@ -427,8 +427,9 @@
         g.playoff.push({ kind: label === '勝ち抜け' ? 'win' : 'lose', n: n - above.length, ids: tied.map(p => p.id) });
         return above.concat(tied);
       };
-      const taken = pick(list, num(s.win, 1), '勝ち抜け', p => win(g, p));
-      const rest = list.filter(p => !taken.includes(p)).reverse();   // 下位から
+      pick(list, num(s.win, 1), '勝ち抜け', p => win(g, p));
+      // 失格の判定は、勝ち抜けが決まった人を除いた全員から（勝ち抜けのプレーオフに回った人も、敗れれば失格の対象になる）
+      const rest = list.filter(p => p.status === 'active').reverse();   // 下位から
       pick(rest, Math.min(num(s.lose, 2), rest.length), '失格', p => lose(g, p));
       g.msg = notes.join(' / ');
       g.set++;
