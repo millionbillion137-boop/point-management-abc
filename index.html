@@ -126,6 +126,8 @@
     .sp-team { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; padding-bottom: 6px; border-bottom: 2px solid #c5cad6; font-weight: 700; }
     .sp-team:first-child { margin-top: 0; }
     .sp-team input { flex: 1; font-weight: 700; }
+    .sp-team .sp-changes { display: flex; align-items: center; gap: 4px; font-weight: 400; font-size: .9em; white-space: nowrap; }
+    .sp-team .sp-changes input { flex: 0 0 4em; width: 4em; font-weight: 400; }
     body.dark .sp-team { border-bottom-color: #374151; }
     .bulk { width: 100%; min-height: 6em; }
 
@@ -1137,7 +1139,9 @@
             const team = i < slots ? 0 : 1, k = i % slots;
             const key = team ? 'teamB' : 'teamA';
             const head = k === 0 ? `<div class="sp-team"><span class="muted">チーム${team ? 'B' : 'A'}</span>
-              <input class="nm" data-team-key="${key}" data-fkey="team-${key}" value="${esc(g.cfg[key] || '')}" placeholder="チーム名" /></div>` : '';
+              <input class="nm" data-team-key="${key}" data-fkey="team-${key}" value="${esc(g.cfg[key] || '')}" placeholder="チーム名" />
+              ${rule.changePositions ? (() => { const ck = team ? 'changesB' : 'changesA';   // TOMOE：ポジション変更の回数（0=変更なし）
+                return `<label class="sp-changes">ポジション変更<input type="number" min="0" data-team-num="${ck}" data-fkey="team-${ck}" value="${esc(g.cfg[ck] ?? 1)}" />回</label>`; })() : ''}</div>` : '';
             return `${head}<div class="sp-row">
             <span class="p-seat">${k + 1}</span>
             <input class="nm" data-name-of="${id}" data-fkey="name-${id}" value="${esc(sp.name)}" placeholder="名前" />
@@ -1660,6 +1664,12 @@
       if (t.dataset.teamKey) {   // チーム名
         const c = curCfg();
         c[t.dataset.teamKey] = t.value.trim();
+        saveState();
+        return;
+      }
+      if (t.dataset.teamNum) {   // チームごとの回数（TOMOE のポジション変更）
+        const c = curCfg();
+        c[t.dataset.teamNum] = Math.max(0, Math.floor(Number(t.value) || 0));
         saveState();
         return;
       }
