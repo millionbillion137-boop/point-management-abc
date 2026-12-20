@@ -256,10 +256,10 @@
     /* ハートは列の幅より少し大きくして、得点を読みやすくする */
     #displayView.yume .d-scoreplate { position: relative; flex: 0 0 auto; align-self: center; width: min(118cqw, 32cqh); aspect-ratio: 100 / 92;
       background: none; border: 0; padding-bottom: 9%; gap: .6cqh; }
-    #displayView.yume .d-scoreplate > :not(.d-heart) { position: relative; z-index: 1; }
+    #displayView.yume .d-scoreplate > :not(.d-heart), #displayView.yume .d-gearbox > * { position: relative; z-index: 1; }   /* 得点はハートより手前 */
     .d-heart { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
       filter: drop-shadow(0 0 1.6cqw rgba(186,230,253,.85)) drop-shadow(0 0 3.5cqw rgba(216,180,254,.6)); }
-    #displayView.yume .d-score { color: #fff; font-size: min(11cqh, 44cqw); -webkit-text-stroke: .07em #8b5cf6; paint-order: stroke fill;
+    #displayView.yume .d-score { color: #5b21b6; font-size: min(11cqh, 44cqw); -webkit-text-stroke: .1em #fff; paint-order: stroke fill;   /* ハートと違う濃い紫に白ふち */
       text-shadow: none; }
     #displayView.yume .d-sub { color: #fff; font-weight: 800; -webkit-text-stroke: .08em #7c3aed; paint-order: stroke fill; }
     #displayView.yume .d-marks span { border-color: rgba(255,255,255,.85); background: rgba(255,255,255,.25); }
@@ -275,11 +275,11 @@
     #displayView.yume .d-col.frozen .d-plate { background: linear-gradient(160deg, rgba(186,230,253,.55), rgba(165,180,252,.45)); border-color: #e0f2fe; }
     #displayView.yume .d-col.win .d-plate { background: linear-gradient(160deg, rgba(253,230,138,.75), rgba(249,168,212,.7)); border-color: #fff;
       box-shadow: 0 0 4cqw #fde68a, 0 0 9cqw rgba(244,114,182,.8); }
-    #displayView.yume .d-col.win .d-score { -webkit-text-stroke-color: #db2777; }
+    #displayView.yume .d-col.win .d-score { color: #be185d; }
     #displayView.yume .d-col.lose .d-plate { background: rgba(120,113,150,.35); border-color: rgba(255,255,255,.3); box-shadow: none; }
     #displayView.yume .d-col.lose .d-name, #displayView.yume .d-col.lose .d-aff { color: rgba(255,255,255,.45); -webkit-text-stroke-color: rgba(124,58,237,.35); }
     #displayView.yume .d-col.lose .d-heart { opacity: .35; filter: grayscale(.7); }
-    #displayView.yume .d-col.lose .d-score { color: rgba(255,255,255,.6); -webkit-text-stroke-color: #6b7280; text-shadow: none; }
+    #displayView.yume .d-col.lose .d-score { color: #4b5563; -webkit-text-stroke-color: rgba(255,255,255,.8); text-shadow: none; }
 
     /* チーム戦 */
     #displayView.yume .d-team { border-radius: 2vw; background: linear-gradient(160deg, rgba(255,214,240,.18), rgba(196,181,253,.16));
