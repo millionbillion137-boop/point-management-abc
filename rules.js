@@ -84,7 +84,7 @@
     const po = g.poActive;
     if (po.kind === 'win') { if (ok) win(g, p); else po.out.push(p.id); }
     else { if (ok) po.out.push(p.id); else lose(g, p); }
-    g.msg = `プレーオフ：${p.call} ${ok ? (po.kind === 'win' ? '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : 'LOSE')}`;
+    g.msg = `プレーオフ：${p.call} ${ok ? (po.kind === 'win' ? '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : '失格')}`;
     poSettle(g);
   }
 
@@ -430,7 +430,7 @@
       pick(list, num(s.win, 1), '勝ち抜け', p => win(g, p));
       // 失格の判定は、勝ち抜けが決まった人を除いた全員から（勝ち抜けのプレーオフに回った人も、敗れれば失格の対象になる）
       const rest = list.filter(p => p.status === 'active').reverse();   // 下位から
-      pick(rest, Math.min(num(s.lose, 2), rest.length), 'LOSE', p => lose(g, p));
+      pick(rest, Math.min(num(s.lose, 2), rest.length), '失格', p => lose(g, p));
       g.msg = notes.join(' / ');
       g.set++;
       if (g.set >= this.setCount(g)) g.over = true;
@@ -493,7 +493,7 @@
       main: p.correct,
       stars: { got: p.sets, max: num(g.cfg.setsToWin, 3) },
       marks: wrongMarks(p, num(g.cfg.wrongLimit, 0)),
-      badges: p.setOut && p.status === 'active' ? [{ text: 'このセットLOSE', cls: 'out' }] : [],
+      badges: p.setOut && p.status === 'active' ? [{ text: 'このセット失格', cls: 'out' }] : [],
       dim: p.setOut,
     }),
     header(g) {
@@ -655,10 +655,10 @@
       if (g.sd) { g.sd.out = [p.id]; g.sd.last = `${p.call} 誤答`; return; }
       g.msg = ''; g.setStarted = true;
       p.pts -= num(g.cfg.minus, 1); p.wrongs++;
-      if (this.isRed(g)) { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード問題で誤答 → LOSE`; }
+      if (this.isRed(g)) { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
       else if (this.isFinal(g)) {
         if (p.stars > 0) { p.stars--; g.msg = `${p.call} スターを使ってレッドカードを回避`; }
-        else { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード → LOSE`; }
+        else { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード → 失格`; }
       }
       this.checkLast(g);
     },
@@ -709,7 +709,7 @@
     giveYellow(g, ps, notes) {
       ps.forEach(p => {
         p.yellow++;
-        if (p.yellow >= num(g.cfg.yellowOut, 2)) { lose(g, p); notes.push(`${p.call} イエロー${p.yellow}枚目 → LOSE`); }
+        if (p.yellow >= num(g.cfg.yellowOut, 2)) { lose(g, p); notes.push(`${p.call} イエロー${p.yellow}枚目 → 失格`); }
         else notes.push(`${p.call} イエロー`);
       });
     },
