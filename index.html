@@ -427,6 +427,77 @@
     #displayView.steam .d-title { font-weight: 900; letter-spacing: .14em; color: var(--brass); text-shadow: 0 .3vh 0 #000; }
     #displayView.steam .d-now { color: var(--muted); letter-spacing: .12em; }
     #displayView.steam .d-timer { color: #F2F2F2; }
+    /* ===== 得点が変わったときの演出（ゆめかわ・サイバー） ===== */
+    .d-fx { display: none; }
+    /* ゆめかわ：ハートがぷるんと揺れて、小さなハートときらめきが飛び出す。減点はしょんぼり縮む */
+    #displayView.yume .fx-up .d-heart { animation: yumeJelly 1s cubic-bezier(.3,.7,.4,1) var(--fxd) both; transform-origin: 50% 85%; }
+    #displayView.yume .fx-up .d-score { animation: yumePop .9s cubic-bezier(.2,1.6,.4,1) var(--fxd) both; }
+    #displayView.yume .fx-down .d-heart { animation: yumeDroop 1s ease-out var(--fxd) both; transform-origin: 50% 90%; }
+    #displayView.yume .fx-down .d-score { animation: yumeShake .7s ease-out var(--fxd) both; }
+    @keyframes yumeJelly {
+      0% { transform: scale(1, 1); } 14% { transform: scale(1.22, .8); } 30% { transform: scale(.86, 1.16); }
+      46% { transform: scale(1.1, .92); } 62% { transform: scale(.96, 1.05); } 78% { transform: scale(1.02, .98); } 100% { transform: scale(1, 1); }
+    }
+    @keyframes yumePop { 0% { transform: scale(.3); opacity: 0; } 35% { transform: scale(1.35); opacity: 1; } 60% { transform: scale(.92); } 100% { transform: scale(1); } }
+    @keyframes yumeDroop {
+      0% { transform: scale(1); filter: none; } 25% { transform: scale(.88, .8) translateY(4%); filter: grayscale(.6) brightness(.9); }
+      55% { transform: scale(1.04, .97); } 100% { transform: scale(1); filter: none; }
+    }
+    @keyframes yumeShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8%); } 40% { transform: translateX(7%); } 60% { transform: translateX(-4%); } 80% { transform: translateX(2%); } }
+    #displayView.yume .fx-up .d-fx { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    #displayView.yume .fx-up .d-fx i { position: absolute; left: 50%; top: 45%; width: 20%; aspect-ratio: 1; opacity: 0; filter: drop-shadow(0 0 .6cqw #fff);
+      animation: yumeBurst 1.1s ease-out var(--fxd) both; }
+    #displayView.yume .fx-up .d-fx i:nth-child(odd) { background: #f9a8d4;
+      clip-path: polygon(50% 100%, 8% 58%, 0 32%, 10% 10%, 30% 2%, 50% 18%, 70% 2%, 90% 10%, 100% 32%, 92% 58%); }
+    #displayView.yume .fx-up .d-fx i:nth-child(even) { background: #fef08a; width: 15%;
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+    #displayView.yume .fx-up .d-fx i:nth-child(1) { --dx: -70%; --dy: -95%; } #displayView.yume .fx-up .d-fx i:nth-child(2) { --dx: 60%; --dy: -110%; }
+    #displayView.yume .fx-up .d-fx i:nth-child(3) { --dx: 115%; --dy: -40%; } #displayView.yume .fx-up .d-fx i:nth-child(4) { --dx: -120%; --dy: -30%; }
+    #displayView.yume .fx-up .d-fx i:nth-child(5) { --dx: 130%; --dy: 40%; } #displayView.yume .fx-up .d-fx i:nth-child(6) { --dx: -125%; --dy: 50%; }
+    #displayView.yume .fx-up .d-fx i:nth-child(7) { --dx: 10%; --dy: -150%; } #displayView.yume .fx-up .d-fx i:nth-child(8) { --dx: -20%; --dy: 120%; }
+    @keyframes yumeBurst {
+      0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 15% { opacity: 1; }
+      70% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx) * 3), calc(-50% + var(--dy) * 3)) scale(1.1) rotate(25deg); opacity: 0; }
+    }
+    /* サイバー：メーターが一瞬光って波紋が広がり、数字にグリッチが走る。減点は赤く点滅してノイズ */
+    #displayView.cyber .fx-up .d-ring { animation: cyRing .9s ease-out var(--fxd) both; }
+    #displayView.cyber .fx-down .d-ring { animation: cyRingDown .9s steps(2, end) var(--fxd) both; }
+    #displayView.cyber .fx-up .d-score { animation: cyGlitch .8s steps(1, end) var(--fxd) both; }
+    #displayView.cyber .fx-down .d-score { animation: cyGlitchDown .8s steps(1, end) var(--fxd) both; }
+    #displayView.cyber .fx-up, #displayView.cyber .fx-down { animation: cyFlash .7s ease-out var(--fxd) both; }
+    #displayView.cyber .fx-down { --cyfx: #fb7185; }
+    @keyframes cyRing {
+      0% { transform: translate(-50%, -50%) scale(.7) rotate(-40deg); filter: drop-shadow(0 0 0 #22d3ee) brightness(2.4); }
+      40% { transform: translate(-50%, -50%) scale(1.12) rotate(8deg); filter: drop-shadow(0 0 2cqw #67e8f9) brightness(1.8); }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0); filter: none; }
+    }
+    @keyframes cyRingDown {
+      0%, 30%, 60% { filter: hue-rotate(150deg) saturate(3) brightness(1.4); } 15%, 45%, 100% { filter: none; }
+    }
+    @keyframes cyGlitch {
+      0% { transform: translateX(-12%) skewX(-12deg); text-shadow: .08em 0 #f0abfc, -.08em 0 #22d3ee; opacity: .4; clip-path: inset(0 0 55% 0); }
+      12% { transform: translateX(10%); text-shadow: -.1em 0 #f0abfc, .06em 0 #22d3ee; opacity: 1; clip-path: inset(40% 0 0 0); }
+      24% { transform: translateX(-5%) skewX(8deg); clip-path: inset(10% 0 30% 0); }
+      36% { transform: none; text-shadow: .04em 0 #f0abfc, -.04em 0 #22d3ee; clip-path: none; }
+      60% { text-shadow: 0 0 .25em #67e8f9; } 100% { transform: none; text-shadow: none; clip-path: none; opacity: 1; }
+    }
+    @keyframes cyGlitchDown {
+      0% { transform: translateX(10%); color: #fb7185; text-shadow: -.1em 0 #f43f5e, .06em 0 #22d3ee; clip-path: inset(0 0 50% 0); }
+      15% { transform: translateX(-12%) skewX(14deg); clip-path: inset(50% 0 0 0); }
+      30% { transform: translateX(6%); color: #fecdd3; clip-path: none; } 45% { transform: none; color: #fb7185; }
+      100% { transform: none; color: inherit; text-shadow: none; }
+    }
+    @keyframes cyFlash {
+      0% { box-shadow: inset 0 0 0 0 transparent, 0 0 0 0 transparent; }
+      20% { box-shadow: inset 0 0 3cqw var(--cyfx, #22d3ee), 0 0 3cqw var(--cyfx, #22d3ee); }
+      100% { box-shadow: inset 0 0 0 0 transparent, 0 0 0 0 transparent; }
+    }
+    #displayView.cyber .fx-up .d-fx, #displayView.cyber .fx-down .d-fx { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+    #displayView.cyber .d-fx i { position: absolute; left: 0; right: 0; height: 2px; background: var(--cyfx, #67e8f9); box-shadow: 0 0 6px var(--cyfx, #67e8f9); opacity: 0;
+      animation: cyScan .9s linear var(--fxd) both; }
+    #displayView.cyber .d-fx i:nth-child(n+2) { display: none; }
+    @keyframes cyScan { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #displayView .d-scoreplate[class*="fx-"] *, #displayView .d-scoreplate[class*="fx-"] { animation: none !important; } }
     #displayView.yume .d-timer { color: #fff; -webkit-text-stroke: .1em #7c3aed; paint-order: stroke fill; }   /* ゆめかわ：タイマーにふちどり */
     #displayView.yume .d-timer.low { color: #fecdd3; -webkit-text-stroke-color: #be123c; }
     #displayView.steam .d-msg { align-self: flex-start; color: #1E1E1E; font-weight: 900; padding: .2em 1.4em; letter-spacing: .08em;
@@ -867,6 +938,22 @@
     // 作り直しても動きが途中から続くように、経過時間ぶんだけ開始を前にずらす（負の animation-delay）
     const steamMem = {};
     const isInt = t => /^-?\d+$/.test(t);
+    // ゆめかわ・サイバー：得点が変わったときの演出。描き直しても途中から続くよう、始まった時刻を覚えておく
+    const FX_MS = 1400;
+    const fxMem = {};
+    function scoreFx(id, text) {
+      const now = Date.now();
+      let m = fxMem[id];
+      if (!m) m = fxMem[id] = { text, kind: null, t0: 0 };
+      if (m.text !== text) {
+        m.kind = text === '' ? null : text === '失格' ? 'down' : m.text === '' ? 'up'
+          : isInt(m.text) && isInt(text) && Number(text) < Number(m.text) ? 'down' : 'up';
+        m.t0 = now; m.text = text;
+      }
+      const el = now - m.t0;
+      if (!m.kind || el >= FX_MS) return { cls: '', style: '', html: '' };
+      return { cls: 'fx-' + m.kind, style: `--fxd:${-el}ms`, html: `<div class="d-fx">${'<i></i>'.repeat(8)}</div>` };
+    }
     function steamFx(id, text, shut) {
       const now = Date.now();
       let m = steamMem[id];
@@ -1377,6 +1464,7 @@
         // スチームパンク：失格は石の扉が上から落ちる（500問耐久は名札だけ閉じてカードを見せる）。休みは名札だけ閉じて「休」
         const shut = p.status === 'lose' && !g.rule.teams ? 'fail' : v.frozen ? 'rest' : '';
         const fx = steamFx(p.id, st, shut);
+        const sfx = scoreFx(p.id, st);
         const shutInPlate = shut === 'rest' || g.ruleKey === 'endurance';
         const oldText = String(fx.old);
         const oldCls = !isInt(oldText) ? 'txt' : oldText.length >= 3 ? 'len3' : '';
@@ -1393,8 +1481,8 @@
             </div>
             ${badges}
           </div>
-          <div class="d-scoreplate ${g.ruleKey === 'endurance' && p.status === 'lose' ? 'bigcards' : ''}">
-            ${HEART}${RING}
+          <div class="d-scoreplate ${g.ruleKey === 'endurance' && p.status === 'lose' ? 'bigcards' : ''} ${sfx.cls}" style="${sfx.style}">
+            ${HEART}${RING}${sfx.html}
             ${stars}
             <div class="d-gearbox ${fx.gbCls}" style="${fx.gbStyle}">${STEAM_GEAR}
               ${fx.oldCls ? `<div class="d-score ${oldCls} ${fx.oldCls}" style="${fx.oldStyle}">${esc(oldText)}</div>` : ''}
