@@ -1175,7 +1175,9 @@
       $('displayView').classList.toggle('steam', theme === 'steam');
       const g = game;
       $('dTitle').textContent = state.title || g.title;
-      $('dNow').textContent = g.ruleKey === 'triple7' || g.ruleKey === 'ninehundred' ? g.header : (g.over ? '終了' : g.header);
+      $('dNow').textContent = g.ruleKey === 'triple7' ? g.header
+        : g.ruleKey === 'ninehundred' ? g.header.replace('（開始前）', '')   // 「開始前」は管理画面だけに出す
+        : (g.over ? '終了' : g.header);
       $('dMsg').textContent = g.msg || '';
       const n = Math.max(g.players.length, 1);
       const rows = n <= 14 ? 1 : 2;
