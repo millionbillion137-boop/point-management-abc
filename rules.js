@@ -770,12 +770,13 @@
     usesAdv: false,
     teams: true,
     positions: true,   // 参加者ごとに初期ポジション（α/β）を選ぶ
-    defaults: { slots: 3, target: 25, maxQ: 30, changes: 1, teamA: 'チームA', teamB: 'チームB' },
+    defaults: { slots: 3, target: 25, maxQ: 30, changesA: 1, changesB: 1, teamA: 'チームA', teamB: 'チームB' },
     fields: [
       { k: 'slots', label: '1チームの人数', min: 1 },
       { k: 'target', label: '勝利の得点（以上）', min: 1 },
       { k: 'maxQ', label: '問題数（0=制限なし）', min: 0 },
-      { k: 'changes', label: 'ポジション変更の回数（1チームあたり）', min: 0 },
+      { k: 'changesA', label: '1チーム目のポジション変更の回数（0=変更なし）', min: 0 },
+      { k: 'changesB', label: '2チーム目のポジション変更の回数（0=変更なし）', min: 0 },
     ],
     hint: () => 'チーム名・名前・最初のポジション（α/β）は、下の参加者欄でチームごとに入力します。',
     adjust: [],
@@ -799,10 +800,12 @@
       this.check(g, p);
     },
     wrong(g, p) { p.locked = true; },
+    // チームごとのポジション変更の回数（片方のチームだけ変更できる形にもできる）
+    posLimit: (g, t) => Math.max(0, num(t === 0 ? g.cfg.changesA : g.cfg.changesB, num(g.cfg.changes, 1))),
     // ポジション変更：{ t:'pos', team, pos: { [id]: 'a'|'b' } }
     changePositions(g, team, pos) {
       if (g.over || (team !== 0 && team !== 1)) return false;
-      if (g.posChanges[team] >= num(g.cfg.changes, 1)) return false;
+      if (g.posChanges[team] >= this.posLimit(g, team)) return false;
       this.members(g, team).forEach(p => { if (pos && (pos[p.id] === 'a' || pos[p.id] === 'b')) p.pos = pos[p.id]; });
       g.posChanges[team]++;
       g.msg = `${[g.cfg.teamA, g.cfg.teamB][team]} がポジションを変更`;
@@ -824,7 +827,8 @@
       g.teamScores = [this.score(g, 0), this.score(g, 1)];
       g.teamNames = [g.cfg.teamA, g.cfg.teamB];
       g.teamFormulas = [this.formula(g, 0), this.formula(g, 1)];
-      g.posLeft = [0, 1].map(t => Math.max(0, num(g.cfg.changes, 1) - g.posChanges[t]));
+      g.posLimit = [0, 1].map(t => this.posLimit(g, t));
+      g.posLeft = [0, 1].map(t => Math.max(0, g.posLimit[t] - g.posChanges[t]));
       g.players.forEach(p => { p._team = p.team >= 0 ? g.teamScores[p.team] : -1; });
     },
     compare: (a, b) => b._team - a._team || a.seed - b.seed,
