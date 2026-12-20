@@ -380,7 +380,7 @@
     .d-decor-steam { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
       background: radial-gradient(ellipse 70% 62% at 50% 52%, #34373a 0%, #2a2c2e 45%, #1E1E1E 100%); }
     .d-decor-steam .gears { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; }
-    .d-decor-steam .g { transform-box: fill-box; transform-origin: center; animation: decoSpin var(--t, 60s) linear infinite; }
+    .d-decor-steam .g { transform-box: view-box; transform-origin: 0 0; animation: decoSpin var(--t, 60s) linear infinite; }
     .d-decor-steam .g.rev { animation-direction: reverse; }
     @keyframes decoSpin { to { transform: rotate(360deg); } }
     .d-decor-steam .frame { position: absolute; inset: 0; border: 1.6vh solid #151515;
@@ -402,11 +402,11 @@
     @media (prefers-reduced-motion: reduce) { .d-decor-steam .g, .d-decor-steam .puff { animation: none; } }
 
     /* 上部：ルール名は真鍮色の明朝 */
-    #displayView.steam .d-head { justify-content: center; align-items: baseline; }
+    #displayView.steam .d-head { align-items: baseline; }
     #displayView.steam .d-title { font-weight: 900; letter-spacing: .14em; color: var(--brass); text-shadow: 0 .3vh 0 #000; }
     #displayView.steam .d-now { color: var(--muted); letter-spacing: .12em; }
     #displayView.steam .d-timer { color: #F2F2F2; }
-    #displayView.steam .d-msg { align-self: center; color: #1E1E1E; font-weight: 900; padding: .2em 1.4em; letter-spacing: .08em;
+    #displayView.steam .d-msg { align-self: flex-start; color: #1E1E1E; font-weight: 900; padding: .2em 1.4em; letter-spacing: .08em;
       background: linear-gradient(180deg, #d9c491, var(--brass) 45%, #8c7246); box-shadow: inset 0 0 0 .3vh rgba(60,40,10,.45), 0 .4vh .8vh rgba(0,0,0,.6); }
 
     /* 1人分：石の外枠に、真鍮の名札と歯車の格納部。四隅は真鍮の金具と鋲で留める */
@@ -1134,25 +1134,34 @@
         <div class="scan"></div>`;
 
       // スチームパンク：奥で噛み合って回る歯車、黒鉄の枠、銅管と圧力弁、ときどき上がる蒸気
-      const gear = (cx, cy, teeth, rev, op) => {
-        const r = teeth * 5, rim = r - 22, hub = Math.max(14, r * .22);
+      // 歯の大きさ（モジュール10）をそろえ、中心間の距離はピッチ円の半径の和にする。
+      // 噛み合う相手の歯溝が自分の歯の正面に来るように位相を決め、歯数に比例した周期で交互に逆回転させる
+      const MOD = 10;
+      const mkGear = (x, y, n, ph, dir, op) => ({ x, y, n, ph, dir, op });
+      const mesh = (A, n, deg, op) => {
+        const d = MOD * (A.n + n) / 2, sa = 360 / A.n, sb = 360 / n;
+        const fA = ((((deg - A.ph) / sa) % 1) + 1) % 1;
+        const ph = deg + 180 - sb * (0.5 - fA);
+        return mkGear(A.x + d * Math.cos(deg * Math.PI / 180), A.y + d * Math.sin(deg * Math.PI / 180), n, ph, -A.dir, op);
+      };
+      const drawGear = G => {
+        const r = MOD * G.n / 2, R = r + MOD, rim = r - 26, hub = Math.max(14, r * .22);
         let sp = '';
-        for (let i = 0; i < 5; i++) { const a = i * 72; sp += `<rect x="${-r * .07}" y="${-rim}" width="${r * .14}" height="${rim}" transform="rotate(${a})"/>`; }
-        return `<g transform="translate(${cx} ${cy})" opacity="${op}"><g class="g ${rev ? 'rev' : ''}" style="--t:${teeth * 2.2}s">
-          <path d="${gearPath(teeth, r + 5, r - 7, rev ? 180 / teeth : 0)} ${ringPath(rim)}" fill-rule="evenodd" fill="#5a4a2c" stroke="#1c160b" stroke-width="2"/>
-          <g fill="#4d3f25" stroke="#1c160b" stroke-width="1.5">${sp}<circle r="${hub}"/></g><circle r="${hub * .45}" fill="#1a1612"/></g></g>`;
+        for (let i = 0; i < 5; i++) sp += `<rect x="${-r * .07}" y="${-rim}" width="${r * .14}" height="${rim}" transform="rotate(${i * 72})"/>`;
+        return `<svg x="${G.x - R}" y="${G.y - R}" width="${2 * R}" height="${2 * R}" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" overflow="visible" opacity="${G.op}">
+          <g class="g ${G.dir < 0 ? 'rev' : ''}" style="--t:${G.n * 2.2}s">
+          <path d="${gearPath(G.n, r + MOD * .95, r - MOD * 1.15, G.ph)} ${ringPath(rim)}" fill-rule="evenodd" fill="#5a4a2c" stroke="#1c160b" stroke-width="2" stroke-linejoin="round"/>
+          <g fill="#4d3f25" stroke="#1c160b" stroke-width="1.5">${sp}<circle r="${hub}"/></g><circle r="${hub * .45}" fill="#1a1612"/></g></svg>`;
       };
-      const pos = (x, y, d, deg) => [x + d * Math.cos(deg * Math.PI / 180), y + d * Math.sin(deg * Math.PI / 180)];
-      const cluster = (x, y, mir) => {
-        const [bx, by] = pos(x, y, 280, mir ? -130 : -50), [cx2, cy2] = pos(bx, by, 160, mir ? -60 : -120);
-        return gear(x, y, 36, false, .9) + gear(bx, by, 20, true, .85) + gear(cx2, cy2, 12, false, .75);
+      const train = (x, y, mir) => {
+        const A = mkGear(x, y, 36, 0, 1, .9), B = mesh(A, 20, mir ? -130 : -50, .85), C = mesh(B, 12, mir ? -60 : -120, .75);
+        return [A, B, C];
       };
-      const [tx, ty] = pos(1480, 60, 180, 160), [ux, uy] = pos(120, 60, 180, 20);
+      const D1 = mkGear(1480, 60, 24, 0, 1, .8), D2 = mkGear(120, 60, 24, 0, -1, .8);
+      const gears = [...train(110, 800, false), ...train(1490, 800, true), D1, mesh(D1, 12, 160, .7), D2, mesh(D2, 12, 20, .7)];
       $('dDecorSteam').innerHTML = `
         <svg class="gears" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-          ${cluster(110, 800, false)}${cluster(1490, 800, true)}
-          ${gear(1480, 60, 24, false, .8)}${gear(tx, ty, 12, true, .7)}
-          ${gear(120, 60, 24, true, .8)}${gear(ux, uy, 12, false, .7)}
+          ${gears.map(drawGear).join('')}
         </svg>
         <div class="pipe"></div>
         <div class="valve" style="left:calc(14% - 1.5vh)"></div><div class="valve" style="left:calc(86% - 1.5vh)"></div>
