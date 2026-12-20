@@ -204,8 +204,8 @@
     @media (prefers-reduced-motion: reduce) { .d-star, .d-spark, .d-balloon { animation: none; } }
 
     #displayView.yume .d-title { font-weight: 900; color: #fff; letter-spacing: .06em;
-      text-shadow: 0 0 .35em #f472b6, 0 0 .9em #a78bfa, 0 .08em 0 #7c3aed; }
-    #displayView.yume .d-now { color: #f5d0fe; font-weight: 800; text-shadow: 0 0 .5em rgba(192,132,252,.9); }
+      -webkit-text-stroke: .08em #7c3aed; paint-order: stroke fill; text-shadow: none; }
+    #displayView.yume .d-now { color: #f5d0fe; font-weight: 800; }
     #displayView.yume .d-msg { align-self: flex-start; color: #6b21a8; font-weight: 800; padding: .25em 1em; border-radius: 99px;
       background: linear-gradient(90deg, rgba(254,240,255,.92), rgba(237,233,254,.92)); box-shadow: 0 0 1.5vh rgba(244,114,182,.55); }
     #displayView.yume #exitDisplayBtn { z-index: 2; }
@@ -217,11 +217,11 @@
       box-shadow: 0 0 2.5cqw rgba(255,182,230,.65), inset 0 0 4cqw rgba(255,255,255,.35); }
     #displayView.yume .d-plate::before { content: ""; position: absolute; inset: 0 0 60% 0; border-radius: inherit;
       background: linear-gradient(rgba(255,255,255,.26), rgba(255,255,255,0)); pointer-events: none; }
-    #displayView.yume .d-name { color: #fff; text-shadow: 0 0 .18em #c026d3, 0 0 .45em rgba(167,139,250,.95), 0 .05em .05em #6d28d9; }
-    #displayView.yume .d-aff { color: #fdf4ff; text-shadow: 0 0 .3em #a855f7; }
-    #displayView.yume .d-top { position: relative; background: linear-gradient(90deg, #f9a8d4, #c4b5fd); color: #fff; text-shadow: 0 0 .2em #7e22ce; }
+    #displayView.yume .d-name { color: #fff; -webkit-text-stroke: .07em #7c3aed; paint-order: stroke fill; }
+    #displayView.yume .d-aff { color: #fdf4ff; -webkit-text-stroke: .06em #7c3aed; paint-order: stroke fill; }
+    #displayView.yume .d-top { position: relative; background: linear-gradient(90deg, #f9a8d4, #c4b5fd); color: #fff; -webkit-text-stroke: .06em #7e22ce; paint-order: stroke fill; }
     #displayView.yume .d-top.moved { background: linear-gradient(90deg, #fde68a, #f9a8d4); color: #7c2d12; text-shadow: none; }
-    #displayView.yume .d-badge { position: relative; border-radius: 0 0 5cqw 5cqw; color: #fff; text-shadow: 0 0 .2em rgba(0,0,0,.25);
+    #displayView.yume .d-badge { position: relative; border-radius: 0 0 5cqw 5cqw;
       background: linear-gradient(90deg, #fbcfe8, #f9a8d4); color: #831843; text-shadow: none; }
     #displayView.yume .d-badge.chain { background: linear-gradient(90deg, #fde68a, #fbcfe8); color: #9d174d; }
     #displayView.yume .d-badge.rest { background: linear-gradient(90deg, #bae6fd, #c4b5fd); color: #1e3a8a; }
@@ -237,15 +237,15 @@
     .d-heart { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
       filter: drop-shadow(0 0 1.6cqw rgba(186,230,253,.85)) drop-shadow(0 0 3.5cqw rgba(216,180,254,.6)); }
     #displayView.yume .d-score { color: #fff; font-size: min(11cqh, 44cqw); -webkit-text-stroke: .07em #8b5cf6; paint-order: stroke fill;
-      text-shadow: 0 0 .25em rgba(236,72,153,.75), 0 .06em 0 #6d28d9; }
-    #displayView.yume .d-sub { color: #fff; font-weight: 800; text-shadow: 0 0 .3em #7c3aed, 0 0 .1em #7c3aed; }
+      text-shadow: none; }
+    #displayView.yume .d-sub { color: #fff; font-weight: 800; -webkit-text-stroke: .08em #7c3aed; paint-order: stroke fill; }
     #displayView.yume .d-marks span { border-color: rgba(255,255,255,.85); background: rgba(255,255,255,.25); }
     #displayView.yume .d-marks span.on { background: radial-gradient(circle at 35% 30%, #fff, #f472b6 45%, #db2777); border-color: #fff; box-shadow: 0 0 1.5cqw #f472b6; }
     #displayView.yume .d-marks.yellow span { border-radius: 1cqw; width: min(3.6cqh, 13cqw); height: min(5.4cqh, 19.5cqw); }
     #displayView.yume .d-marks.yellow span.on { background: linear-gradient(150deg, #fff7c2, #facc15); box-shadow: 0 0 1.5cqw #fde047; }
     #displayView.yume .d-marks.yellow span.red { background: linear-gradient(150deg, #ffd1dc, #ef4444); border-color: #fff; box-shadow: 0 0 1.5cqw #fb7185; }
     #displayView.yume .d-stars span { color: rgba(255,255,255,.35); }
-    #displayView.yume .d-stars span.on { color: #fff7ae; text-shadow: 0 0 .3em #fde047, 0 0 .6em #f9a8d4; }
+    #displayView.yume .d-stars span.on { color: #fde047; -webkit-text-stroke: .05em #fff; paint-order: stroke fill; }
 
     /* 状態ごとの見た目 */
     #displayView.yume .d-col.chain .d-plate { border-color: #fff7ae; box-shadow: 0 0 4cqw #fde047, 0 0 8cqw rgba(244,114,182,.7), inset 0 0 4cqw rgba(255,255,255,.4); }
@@ -254,7 +254,7 @@
       box-shadow: 0 0 4cqw #fde68a, 0 0 9cqw rgba(244,114,182,.8); }
     #displayView.yume .d-col.win .d-score { -webkit-text-stroke-color: #db2777; }
     #displayView.yume .d-col.lose .d-plate { background: rgba(120,113,150,.35); border-color: rgba(255,255,255,.3); box-shadow: none; }
-    #displayView.yume .d-col.lose .d-name, #displayView.yume .d-col.lose .d-aff { color: rgba(255,255,255,.45); text-shadow: none; }
+    #displayView.yume .d-col.lose .d-name, #displayView.yume .d-col.lose .d-aff { color: rgba(255,255,255,.45); -webkit-text-stroke-color: rgba(124,58,237,.35); }
     #displayView.yume .d-col.lose .d-heart { opacity: .35; filter: grayscale(.7); }
     #displayView.yume .d-col.lose .d-score { color: rgba(255,255,255,.6); -webkit-text-stroke-color: #6b7280; text-shadow: none; }
 
@@ -262,8 +262,8 @@
     #displayView.yume .d-team { border-radius: 2vw; background: linear-gradient(160deg, rgba(255,214,240,.18), rgba(196,181,253,.16));
       border: .3vh solid rgba(255,255,255,.45); box-shadow: 0 0 2vh rgba(244,114,182,.35); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
     #displayView.yume .d-team-head { border-bottom: .4vh dashed rgba(255,255,255,.6); }
-    #displayView.yume .d-team-name { color: #fff; text-shadow: 0 0 .3em #c026d3; }
-    #displayView.yume .d-team-score { color: #fff; -webkit-text-stroke: .05em #8b5cf6; paint-order: stroke fill; text-shadow: 0 0 .25em #f472b6; }
+    #displayView.yume .d-team-name { color: #fff; -webkit-text-stroke: .06em #7c3aed; paint-order: stroke fill; }
+    #displayView.yume .d-team-score { color: #fff; -webkit-text-stroke: .05em #8b5cf6; paint-order: stroke fill; }
     #displayView.yume .d-team-formula { color: #fbcfe8; }
     #displayView.yume .d-team-res { background: linear-gradient(90deg, #a5b4fc, #c4b5fd); }
     #displayView.yume .d-team.win .d-team-res { background: linear-gradient(90deg, #f472b6, #fbbf24); }
