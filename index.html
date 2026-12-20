@@ -674,7 +674,9 @@
     #displayView.steam .d-qa .a { color: #e2c682; }
     /* N by N の掛け算の式は大きく */
     #displayView .d-sub.big { font-size: min(8cqh, 27cqw); }
-    #displayView.yume .d-sub.big { font-size: min(6cqh, 22cqw); }
+    #displayView.yume .d-sub.big { font-size: min(6cqh, 22cqw); line-height: 1; }
+    #displayView.yume .d-scoreplate:has(.d-sub.big) { margin-bottom: 4.5cqh; }
+    #displayView.yume .d-scoreplate:has(.d-sub.big) .d-post { gap: .3cqh; margin-top: -.6cqh; }   /* N by N：式と誤答のランプが画面下に付かないよう少し上へ */
     /* 500問耐久で失格した人は「失格」の文字よりカードを大きく */
     #displayView .d-scoreplate.bigcards .d-score { font-size: min(4.5cqh, 15cqw); }
     #displayView .d-scoreplate.bigcards .d-marks.yellow span { width: min(7cqh, 24cqw); height: min(10.5cqh, 36cqw); }
