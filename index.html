@@ -643,6 +643,7 @@
       box-shadow: inset 0 0 3.6cqh .8cqh rgba(0,0,0,.5), inset 0 .4cqh .8cqh rgba(255,252,244,.18); }
     #displayView.steam .d-shutter .rune { position: relative; z-index: 1; font-weight: 900; font-size: min(40cqw, 12cqh); line-height: 1.15; white-space: pre; text-align: center;
       color: rgba(30,28,25,.78); text-shadow: 0 .22cqh 0 rgba(255,252,244,.3); }
+    #displayView.steam .d-shutter .rune.latin { font-size: min(24cqw, 7cqh); letter-spacing: .02em; }   /* LOSE は横書きで枠に収める */
     #displayView.steam .d-shutter.closed { transform: translateY(0); }
     #displayView.steam .d-shutter.drop { animation: shDrop 2s cubic-bezier(.5,0,.85,.5) var(--sdel) both; }
     #displayView.steam .d-shutter.lift { animation: shLift .24s cubic-bezier(.15,.9,.3,1) var(--sdel) both; }
@@ -962,7 +963,7 @@
       let m = fxMem[id];
       if (!m) m = fxMem[id] = { text, kind: null, t0: 0 };
       if (m.text !== text) {
-        m.kind = text === '' ? null : text === '失格' ? 'down' : m.text === '' ? 'up'
+        m.kind = text === '' ? null : text === 'LOSE' ? 'down' : m.text === '' ? 'up'
           : isInt(m.text) && isInt(text) && Number(text) < Number(m.text) ? 'down' : 'up';
         m.t0 = now; m.text = text;
       }
@@ -998,10 +999,10 @@
       }
       // 石の扉
       const sel = now - m.shutT0;
-      const rune = { fail: '失\n格', rest: '休' };
+      const rune = { fail: 'LOSE', rest: '休' };
       if (m.shut) {
         const dropping = !m.shutPrev && sel < SHUT_MS;
-        fx.shutHtml = `<div class="d-shutter closed ${dropping ? 'drop' : ''}" style="--sdel:${-sel}ms"><div class="rune">${rune[m.shut] || ''}</div></div>`;
+        fx.shutHtml = `<div class="d-shutter closed ${dropping ? 'drop' : ''}" style="--sdel:${-sel}ms"><div class="rune ${m.shut === 'fail' ? 'latin' : ''}">${rune[m.shut] || ''}</div></div>`;
         if (dropping || (!m.shutPrev && sel < SLAM_AT + 700)) { fx.colCls = 'slam'; fx.colStyle = `animation-delay:${SLAM_AT - sel}ms`; }
       } else if (m.shutPrev && sel < LIFT_MS) {
         fx.shutHtml = `<div class="d-shutter lift" style="--sdel:${-sel}ms"></div>`;
@@ -1078,7 +1079,7 @@
     }
 
     const statusTag = p => p.status === 'win' ? `<span class="tag st-win">勝ち抜け${p.order}</span>`
-      : p.status === 'lose' ? '<span class="tag st-lose">失格</span>' : '';
+      : p.status === 'lose' ? '<span class="tag st-lose">LOSE</span>' : '';
     function subText(p) {
       const v = p.view;
       const parts = [];
@@ -1192,15 +1193,15 @@
           const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active' && !out.includes(p.id));
           const done = po.ids.filter(id => g.byId[id] && g.byId[id].status === po.kind).length;
           if (!left.length || done >= po.n) return '';
-          const word = po.kind === 'win' ? '勝ち抜け' : '失格';
+          const word = po.kind === 'win' ? '勝ち抜け' : 'LOSE';
           const now = g.poActive === po;
-          const how = po.kind === 'win' ? '正解で勝ち抜け・誤答で敗退' : '正解で残留・誤答で失格';
+          const how = po.kind === 'win' ? '正解で勝ち抜け・誤答で敗退' : '正解で残留・誤答でLOSE';
           return `<div class="playoff${now ? ' now' : ''}"><b>${po.kind === 'win' ? '勝ち抜け' : '脱落'}プレーオフ（残り${po.n - done}枠）</b>
             <span class="muted">${now ? `対象者だけ○×を押せます（${how}）` : 'この前のプレーオフのあとに行います'}</span>
             ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
-        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・失格を判定）';
+        $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・LOSEを判定）';
         // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。結果は管理画面だけに出す
         $('redBox').style.display = rule.redCard && !g.over ? '' : 'none';
         if (rule.redCard && !g.over) {
@@ -1265,7 +1266,7 @@
           <td><input type="number" min="0" data-set="${i}" data-sk="win" data-fkey="set-${i}-win" value="${esc(s.win)}" />名</td>
           <td><input type="number" min="0" data-set="${i}" data-sk="lose" data-fkey="set-${i}-lose" value="${esc(s.lose)}" />名</td></tr>`).join('');
       return `<div class="cfg-wide"><table class="sets-table">
-        <tr><th></th><th>正解</th><th>誤答</th><th>上位 勝ち抜け</th><th>下位 失格</th></tr>${rows}</table>
+        <tr><th></th><th>正解</th><th>誤答</th><th>上位 勝ち抜け</th><th>下位 LOSE</th></tr>${rows}</table>
         <div style="margin-top:6px"><button data-act="setAdd">セットを追加</button> <button data-act="setDel">最後のセットを削除</button></div></div>`;
     }
 
@@ -1501,7 +1502,7 @@
         const affSize = `min(${20 / (opts.k || 1)}cqw, ${56 / affLen}cqh)`;
         const scoreText = g.rule.teams ? v.main
           : p.status === 'win' ? (g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order))
-          : p.status === 'lose' ? '失格' : g.running ? '' : v.main;   // タイムレースのセット中は点数を隠す
+          : p.status === 'lose' ? 'LOSE' : g.running ? '' : v.main;   // タイムレースのセット中は点数を隠す
         const st = String(scoreText);
         const scoreCls = !/^-?\d+$/.test(st) ? 'txt' : st.length >= 3 ? 'len3' : '';   // 文字や3桁は小さめにする
         const showDetail = g.rule.teams || p.status === 'active';
@@ -1761,7 +1762,7 @@
     // セット開始：表示画面の点数を隠す（タイマーは別にスタートを押す）
     $('startBtn').onclick = () => addEvent({ t: 'start' });
     $('setBtn').onclick = () => {
-      if (game.ruleKey === 'ninehundred' && !confirm(`第${game.set + 1}セットを終了して、勝ち抜け・失格を判定しますか？`)) return;
+      if (game.ruleKey === 'ninehundred' && !confirm(`第${game.set + 1}セットを終了して、勝ち抜け・LOSEを判定しますか？`)) return;
       // セットが変わるのでタイマーは初期値に戻す
       state.timer.endsAt = null; state.timer.leftMs = null;
       addEvent({ t: 'set' });
