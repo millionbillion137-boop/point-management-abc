@@ -10,7 +10,7 @@
   <!-- 表示画面（ゆめかわ）用の丸ゴシック。読み込めないときは端末のフォントで表示する -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&family=Orbitron:wght@600;800;900&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&family=Orbitron:wght@600;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" />
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #eef0f4; color: #1d2330; }
@@ -191,7 +191,7 @@
       background: linear-gradient(180deg, #1d1540 0%, #3a2466 38%, #6a3f8f 72%, #b78ac9 100%); }
     #displayView.cyber .d-main,
     #displayView.yume .d-main { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.6vh; padding: 2.5vh 2vw; }
-    #displayView:not(.yume):not(.cyber) .d-main { display: contents; }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-main { display: contents; }
     #displayView:not(.yume) .d-decor, #displayView:not(.yume) .d-heart { display: none; }
     #displayView:not(.cyber) .d-decor-cyber, #displayView:not(.cyber) .d-ring { display: none; }
     .d-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -366,6 +366,189 @@
     #displayView.cyber .d-team-formula { color: #7dd3fc; font-family: "Orbitron", system-ui, sans-serif; }
     #displayView.cyber .d-team-res { background: #334155; border-radius: 0; }
     #displayView.cyber .d-team.win .d-team-res { background: #e879f9; color: #3b0764; }
+    /* ================= 表示画面：スチームパンクデザイン ================= */
+    #displayView.steam { padding: 0; color: #F2F2F2; background: #1E1E1E;
+      font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+      --brass: #B89B5E; --accent: #C84B31; --slate: #3A3D40; --muted: #8E8E8E;
+      --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    #displayView.steam .d-main { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.6vh; padding: 3.5vh 4vw 7.5vh; }
+    #displayView:not(.steam) .d-decor-steam, #displayView:not(.steam) .d-gear { display: none; }
+    .d-gearbox { display: contents; }
+    #displayView:not(.steam) .d-score.old { display: none; }
+
+    /* 背景：黒鉄の枠の奥で、暗い真鍮の歯車がゆっくり噛み合って回る。下には銅管と圧力弁、ときどき蒸気 */
+    .d-decor-steam { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      background: radial-gradient(ellipse 70% 62% at 50% 52%, #34373a 0%, #2a2c2e 45%, #1E1E1E 100%); }
+    .d-decor-steam .gears { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; }
+    .d-decor-steam .g { transform-box: fill-box; transform-origin: center; animation: decoSpin var(--t, 60s) linear infinite; }
+    .d-decor-steam .g.rev { animation-direction: reverse; }
+    @keyframes decoSpin { to { transform: rotate(360deg); } }
+    .d-decor-steam .frame { position: absolute; inset: 0; border: 1.6vh solid #151515;
+      box-shadow: inset 0 0 0 .25vh #4A4D50, inset 0 0 6vh rgba(0,0,0,.8); }
+    .d-decor-steam .pipe { position: absolute; left: 0; right: 0; bottom: 2.4vh; height: 2.2vh;
+      background: linear-gradient(180deg, #4a2a18, #b87333 30%, #e0a070 45%, #9a5a2c 70%, #3a2010); box-shadow: 0 .4vh .8vh rgba(0,0,0,.7); }
+    .d-decor-steam .pipe::before { content: ""; position: absolute; inset: -.5vh 0;
+      background: linear-gradient(90deg, transparent 0 6%, #6b4a2a 6% 7.2%, transparent 7.2% 30%, #6b4a2a 30% 31.2%, transparent 31.2% 68.8%, #6b4a2a 68.8% 70%, transparent 70% 92.8%, #6b4a2a 92.8% 94%, transparent 94%); }
+    .d-decor-steam .valve { position: absolute; bottom: 4.2vh; width: 3vh; height: 3vh; border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #f0d8a0, #a8854a 45%, #4a3510); box-shadow: 0 0 0 .4vh #2a1a08, 0 .5vh 1vh rgba(0,0,0,.7); }
+    .d-decor-steam .puff { position: absolute; bottom: 6vh; width: 6vh; height: 6vh; border-radius: 50%; opacity: 0;
+      background: radial-gradient(circle, rgba(235,232,225,.55), rgba(235,232,225,0) 70%); filter: blur(.6vh);
+      animation: puff 9s ease-out infinite; }
+    @keyframes puff { 0%, 70% { opacity: 0; transform: translate(-50%, 0) scale(.4); } 74% { opacity: .9; }
+      100% { opacity: 0; transform: translate(-50%, -26vh) scale(3.2); } }
+    .d-decor-steam .fx { position: absolute; inset: 0;
+      background: radial-gradient(ellipse 78% 82% at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,.3) 82%, rgba(0,0,0,.65) 100%); }
+    .d-decor-steam .fx::after { content: ""; position: absolute; inset: 0; background: var(--noise); background-size: 180px 180px; opacity: .35; mix-blend-mode: soft-light; }
+    @media (prefers-reduced-motion: reduce) { .d-decor-steam .g, .d-decor-steam .puff { animation: none; } }
+
+    /* 上部：ルール名は真鍮色の明朝 */
+    #displayView.steam .d-head { justify-content: center; align-items: baseline; }
+    #displayView.steam .d-title { font-weight: 900; letter-spacing: .14em; color: var(--brass); text-shadow: 0 .3vh 0 #000; }
+    #displayView.steam .d-now { color: var(--muted); letter-spacing: .12em; }
+    #displayView.steam .d-timer { color: #F2F2F2; }
+    #displayView.steam .d-msg { align-self: center; color: #1E1E1E; font-weight: 900; padding: .2em 1.4em; letter-spacing: .08em;
+      background: linear-gradient(180deg, #d9c491, var(--brass) 45%, #8c7246); box-shadow: inset 0 0 0 .3vh rgba(60,40,10,.45), 0 .4vh .8vh rgba(0,0,0,.6); }
+
+    /* 1人分：石の外枠に、真鍮の名札と歯車の格納部。四隅は真鍮の金具と鋲で留める */
+    #displayView.steam .d-col { --fw: min(1.4cqh, 5cqw); position: relative; overflow: hidden; gap: calc(var(--fw) * .5); padding: var(--fw);
+      background-color: #77736b; background-image: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)), var(--noise); background-size: 100% 100%, 120px 120px;
+      background-blend-mode: normal, soft-light;
+      clip-path: polygon(0 1.2%, 2% 0, 97% 0, 100% 1.5%, 100% 98.6%, 98% 100%, 3% 100%, 0 98.8%);
+      box-shadow: inset 0 .25cqh 0 rgba(255,252,244,.22), inset 0 -.3cqh .4cqh rgba(0,0,0,.45); }
+    #displayView.steam .d-col::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      --b: linear-gradient(135deg, #a88a55, #6c5732 55%, #4b3c20);
+      --r: radial-gradient(circle at 40% 36%, #d2bd8a 0, #8e7448 30%, #463718 70%, transparent 76%);
+      background: var(--r) calc(var(--fw) * .2) calc(var(--fw) * .2) / calc(var(--fw) * .6) calc(var(--fw) * .6) no-repeat,
+        var(--r) calc(100% - var(--fw) * .2) calc(var(--fw) * .2) / calc(var(--fw) * .6) calc(var(--fw) * .6) no-repeat,
+        var(--r) calc(var(--fw) * .2) calc(100% - var(--fw) * .2) / calc(var(--fw) * .6) calc(var(--fw) * .6) no-repeat,
+        var(--r) calc(100% - var(--fw) * .2) calc(100% - var(--fw) * .2) / calc(var(--fw) * .6) calc(var(--fw) * .6) no-repeat,
+        var(--b) 0 0 / calc(var(--fw) * 3) calc(var(--fw) * 3) no-repeat, var(--b) 100% 0 / calc(var(--fw) * 3) calc(var(--fw) * 3) no-repeat,
+        var(--b) 0 100% / calc(var(--fw) * 3) calc(var(--fw) * 3) no-repeat, var(--b) 100% 100% / calc(var(--fw) * 3) calc(var(--fw) * 3) no-repeat; }
+    #displayView.steam .d-col > * { position: relative; z-index: 1; }
+    #displayView.steam .d-col.slam { animation: slam .7s linear both; }
+    @keyframes slam { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-.5cqh,.7cqh); } 30% { transform: translate(.5cqh,-.4cqh); } 48% { transform: translate(-.3cqh,.3cqh); } 66% { transform: translate(.25cqh,-.15cqh); } }
+
+    /* 名前プレート：鋲留めの真鍮。縁の少し内側に細い刻み線 */
+    #displayView.steam .d-plate { flex: 1 1 0; min-height: 0; border: 0; border-radius: 0; outline: max(2px, .5cqh) solid transparent; outline-offset: calc(var(--fw) * -.9);
+      --rv: radial-gradient(circle at 42% 38%, #d9c491 0, #9c8150 30%, #5d4a28 60%, rgba(20,14,6,.55) 75%, transparent 90%);
+      background-color: var(--brass);
+      background-image: var(--rv), var(--rv), var(--rv), var(--rv),
+        linear-gradient(180deg, rgba(255,246,220,.12), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 75%, rgba(50,34,10,.16)), var(--noise);
+      background-size: 1.1cqh 1.1cqh, 1.1cqh 1.1cqh, 1.1cqh 1.1cqh, 1.1cqh 1.1cqh, 100% 100%, 180px 180px;
+      background-position: .3cqh .3cqh, calc(100% - .3cqh) .3cqh, .3cqh calc(100% - .3cqh), calc(100% - .3cqh) calc(100% - .3cqh), 0 0, 0 0;
+      background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+      background-blend-mode: normal, normal, normal, normal, normal, soft-light; }
+    #displayView.steam .d-plate::before { content: ""; position: absolute; inset: 1.4cqh; pointer-events: none;
+      border: .14cqh solid rgba(70,52,22,.42); box-shadow: 0 .14cqh 0 rgba(255,245,215,.22), inset 0 .14cqh 0 rgba(255,245,215,.16); }
+    #displayView.steam .d-namebox { container-type: size; }
+    #displayView.steam .d-name { color: #1E1E1E; font-weight: 900; }
+    #displayView.steam .d-aff { color: #3b2e16; font-weight: 700; }
+    #displayView.steam .d-top { position: relative; z-index: 1; background: #2a2724; color: var(--brass); letter-spacing: .1em; box-shadow: inset 0 -.2cqh 0 rgba(0,0,0,.5); }
+    #displayView.steam .d-top.moved { background: var(--accent); color: #F2F2F2; }
+    #displayView.steam .d-badges { position: relative; z-index: 7; }
+    #displayView.steam .d-badge { background: #2a2724; color: #d9c491; letter-spacing: .1em; }
+    #displayView.steam .d-badge.chain { background: #F2F2F2; color: #1E1E1E; }
+    #displayView.steam .d-badge.rest { background: var(--slate); color: #F2F2F2; }
+    #displayView.steam .d-badge.out { background: #4A4D50; color: var(--muted); }
+    #displayView.steam .d-badge.sd { background: #b87333; color: #F2F2F2; }
+    #displayView.steam .d-badge.reach { background: var(--accent); color: #F2F2F2; animation: reachPulse 1.4s ease-in-out infinite; }
+    @keyframes reachPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+    /* 得点：黒鉄の凹んだ格納部に、スポーク付きの真鍮の歯車と、噛み合う二つの小歯車 */
+    #displayView.steam .d-scoreplate { flex: 0 0 auto; border: 0; border-radius: 0; background: none; gap: .6cqh; padding: 0; justify-content: flex-start;
+      min-height: calc(min(100cqw, 30cqh) + min(5cqh, 22cqw) + .6cqh); }   /* ✕の段がない人も歯車の高さをそろえる */
+    #displayView.steam .d-gearbox { display: block; position: relative; width: min(100cqw, 30cqh); aspect-ratio: 1; flex: none;
+      background-color: #1c1b19;
+      background-image: radial-gradient(ellipse 80% 70% at 46% 38%, rgba(255,244,220,.06), rgba(0,0,0,0) 60%, rgba(0,0,0,.35) 100%), var(--noise);
+      background-size: 100% 100%, 180px 180px;
+      box-shadow: inset 0 .55cqh 1.1cqh rgba(0,0,0,.75), inset 0 -.15cqh 0 rgba(255,248,230,.07); container-type: inline-size; }
+    #displayView.steam .d-gearbox::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; z-index: 3;
+      background: radial-gradient(ellipse 75% 70% at 30% 24%, rgba(255,246,225,.38), rgba(255,246,225,0) 62%), linear-gradient(150deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.45)); }
+    .d-gear { position: absolute; inset: 0; }
+    .d-gear svg { position: absolute; display: block; overflow: visible; }
+    .d-gear .bay, .d-gear .big { inset: 0; width: 100%; height: 100%; }
+    .d-gear .big { filter: drop-shadow(0 .45cqh .45cqh rgba(0,0,0,.7)); }
+    .d-gear .pin { width: 26.67%; height: 26.67%; top: 71.33%; filter: drop-shadow(0 .3cqh .3cqh rgba(0,0,0,.7)); }
+    .d-gear .pin.l { left: 2%; } .d-gear .pin.r { left: 71.33%; }
+    .d-gear .gspin { transform-box: view-box; transform-origin: 0 0; transform: rotate(var(--a1, 0deg)); }
+    .d-gear .pin .gspin { transform: rotate(calc(var(--a1, 0deg) * -4)); }
+    .d-gearbox.turn .d-gear .big .gspin { animation: gearTurn var(--gd) var(--ge) var(--gdel) both; }
+    .d-gearbox.turn .d-gear .pin .gspin { animation: pinTurn var(--gd) var(--ge) var(--gdel) both; }
+    @keyframes gearTurn { from { transform: rotate(var(--a0)); } to { transform: rotate(var(--a1)); } }
+    @keyframes pinTurn { from { transform: rotate(calc(var(--a0) * -4)); } to { transform: rotate(calc(var(--a1) * -4)); } }
+    /* 数字の円：真鍮の縁金と鋲で留めた暗い文字盤（回らない） */
+    .d-gear .face { position: absolute; left: 50%; top: 50%; width: 51%; height: 51%; transform: translate(-50%, -50%); border-radius: 50%; z-index: 1;
+      background: radial-gradient(circle at 50% 42%, #23211f 0, #1a1917 62%, #121110 100%);
+      box-shadow: 0 0 0 1.6cqw #8d7546, 0 0 0 2.2cqw #4a3b1f, 0 1.2cqw 3cqw 2cqw rgba(0,0,0,.55), inset 0 1.2cqw 3cqw rgba(0,0,0,.8); }
+    #displayView.steam .d-gearbox .d-score { position: absolute; left: 0; right: 0; top: 50%; z-index: 2; text-align: center; transform: translateY(-50%);
+      color: #F2F2F2; font-weight: 900; font-size: 31cqw; line-height: 1; }
+    #displayView.steam .d-gearbox .d-score.len3 { font-size: 22cqw; }
+    #displayView.steam .d-gearbox .d-score.txt { font-size: 16cqw; letter-spacing: 0; }
+    #displayView.steam .d-score.old { pointer-events: none; }
+    #displayView.steam .d-score.in-up { animation: numInUp 460ms cubic-bezier(.2,1.25,.4,1) var(--ndel) both; }
+    #displayView.steam .d-score.out-up { animation: numOutUp 260ms ease-in var(--ndel) both; }
+    #displayView.steam .d-score.in-down { animation: numInDown 220ms cubic-bezier(.2,1.25,.4,1) var(--ndel) both; }
+    #displayView.steam .d-score.out-down { animation: numOutDown 120ms ease-in var(--ndel) both; }
+    #displayView.steam .d-score.reveal { animation: numReveal 700ms cubic-bezier(.2,1.25,.4,1) var(--ndel) both; }
+    @keyframes numInUp { from { transform: translateY(30%); opacity: 0; } to { transform: translateY(-50%); opacity: 1; } }
+    @keyframes numOutUp { from { transform: translateY(-50%); opacity: 1; } to { transform: translateY(-130%); opacity: 0; } }
+    @keyframes numInDown { from { transform: translateY(-130%); opacity: 0; } to { transform: translateY(-50%); opacity: 1; } }
+    @keyframes numOutDown { from { transform: translateY(-50%); opacity: 1; } to { transform: translateY(30%); opacity: 0; } }
+    @keyframes numReveal { from { transform: translateY(-50%) scale(.35); opacity: 0; } to { transform: translateY(-50%) scale(1); opacity: 1; } }
+    #displayView.steam .d-sub { color: #F2F2F2; font-weight: 700; }
+    #displayView.steam .d-stars span { color: rgba(184,155,94,.3); }
+    #displayView.steam .d-stars span.on { color: #e2c682; }
+    /* 誤答：太い✕を横に並べる（まだの分は暗い✕） */
+    #displayView.steam .d-marks { gap: 1.5cqw; }
+    #displayView.steam .d-marks span { width: min(5cqh, 22cqw); height: min(5cqh, 22cqw); border: 0; border-radius: 0; background: #2f2d2a;
+      clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
+    #displayView.steam .d-marks.many span { width: min(3.4cqh, 14cqw); height: min(3.4cqh, 14cqw); }
+    #displayView.steam .d-marks span.on { background: var(--accent); }
+    #displayView.steam .d-marks.yellow span { clip-path: none; border-radius: 2px; width: min(5cqh, 18cqw); height: min(7.5cqh, 27cqw); }
+    #displayView.steam .d-marks.yellow span.on { background: linear-gradient(150deg, #e9c46a, #b8892a); box-shadow: inset 0 0 0 .3cqh rgba(60,40,10,.4); }
+    #displayView.steam .d-marks.yellow span.red { background: linear-gradient(150deg, #e0705a, var(--accent)); box-shadow: inset 0 0 0 .3cqh rgba(60,10,0,.4); }
+    #displayView.steam .d-scoreplate.bigcards .d-marks.yellow span { width: min(9cqh, 30cqw); height: min(13.5cqh, 45cqw); }
+
+    /* 状態ごとの見た目 */
+    #displayView.steam .d-col.chain .d-plate { outline-color: #F2F2F2; }
+    #displayView.steam .d-col.reach .d-plate { outline-color: var(--accent); }
+    #displayView.steam .d-col.win .d-plate { outline-color: #F2F2F2; background-color: #d2b574; }
+    #displayView.steam .d-col.win .d-gearbox .d-score { color: #1E1E1E; background: #F2F2F2; font-style: italic; left: 14%; right: 14%; padding: .05em 0; }
+    #displayView.steam .d-col.win .d-gearbox .d-score.in-up, #displayView.steam .d-col.win .d-gearbox .d-score.reveal { animation: winIn 1s cubic-bezier(.2,.9,.3,1) var(--ndel) both; }
+    @keyframes winIn { 0% { transform: translateY(-50%) scale(0) rotate(-28deg); opacity: 0; } 34% { transform: translateY(-50%) scale(2.2) rotate(6deg); opacity: 1; }
+      52% { transform: translateY(-50%) scale(.85) rotate(-2deg); } 72% { transform: translateY(-50%) scale(1.2); } 100% { transform: translateY(-50%) scale(1) rotate(0); } }
+    #displayView.steam .d-col.lose .d-plate, #displayView.steam .d-col.dim .d-plate { background-color: #4A4D50; }
+    #displayView.steam .d-col.lose .d-name, #displayView.steam .d-col.lose .d-aff, #displayView.steam .d-col.dim .d-name { color: var(--muted); }
+    #displayView.steam .d-col.lose .d-gearbox .d-score { color: var(--muted); }
+
+    /* 石の扉（シャッター）：失格で上から重く落ちる。休みのときは名札だけを閉じて「休」 */
+    .d-shutter { display: none; }
+    #displayView.steam .d-shutter { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 5; pointer-events: none;
+      inset: var(--fw) var(--fw) var(--fw) var(--fw); transform: translateY(-104%);
+      background-color: #8a857c; background-image: radial-gradient(ellipse 85% 70% at 50% 42%, rgba(0,0,0,0) 45%, rgba(0,0,0,.34) 100%), var(--noise);
+      background-size: 100% 100%, 140px 140px; background-blend-mode: normal, soft-light;
+      clip-path: polygon(0 1%, 3% 0, 96% 0, 100% 1.4%, 100% 99%, 97% 100%, 2% 100%, 0 98.6%); }
+    #displayView.steam .d-plate > .d-shutter { inset: 0; }
+    #displayView.steam .d-shutter::before { content: ""; position: absolute; inset: 1.4cqh 1cqh; pointer-events: none;
+      border: .35cqh solid rgba(0,0,0,.45); box-shadow: 0 .22cqh 0 rgba(255,252,244,.22), inset 0 .22cqh 0 rgba(255,252,244,.14); }
+    #displayView.steam .d-shutter::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 3.6cqh .8cqh rgba(0,0,0,.5), inset 0 .4cqh .8cqh rgba(255,252,244,.18); }
+    #displayView.steam .d-shutter .rune { position: relative; z-index: 1; font-weight: 900; font-size: min(40cqw, 12cqh); line-height: 1.15; white-space: pre; text-align: center;
+      color: rgba(30,28,25,.78); text-shadow: 0 .22cqh 0 rgba(255,252,244,.3); }
+    #displayView.steam .d-shutter.closed { transform: translateY(0); }
+    #displayView.steam .d-shutter.drop { animation: shDrop 2s cubic-bezier(.5,0,.85,.5) var(--sdel) both; }
+    #displayView.steam .d-shutter.lift { animation: shLift .24s cubic-bezier(.15,.9,.3,1) var(--sdel) both; }
+    @keyframes shDrop { 0% { transform: translateY(-104%); } 82% { transform: translateY(0); } 88% { transform: translateY(-2.4%); } 94% { transform: translateY(0); } 97% { transform: translateY(-.7%); } 100% { transform: translateY(0); } }
+    @keyframes shLift { from { transform: translateY(0); } to { transform: translateY(-104%); } }
+
+    /* チーム戦：鉄板に真鍮の縁 */
+    #displayView.steam .d-team { border-radius: 0; background: rgba(20,20,20,.55); box-shadow: inset 0 0 0 .3vh #6c5732, inset 0 0 0 .6vh #1a1a1a; }
+    #displayView.steam .d-team-head { border-bottom: .3vh solid #6c5732; }
+    #displayView.steam .d-team-name { color: var(--brass); font-weight: 900; letter-spacing: .08em; }
+    #displayView.steam .d-team-score { color: #F2F2F2; }
+    #displayView.steam .d-team-formula { color: var(--muted); }
+    #displayView.steam .d-team-res { background: #4A4D50; border-radius: 0; }
+    #displayView.steam .d-team.win .d-team-res { background: var(--accent); }
     /* N by N の掛け算の式は大きく */
     #displayView .d-sub.big { font-size: min(8cqh, 27cqw); }
     #displayView.yume .d-sub.big { font-size: min(6cqh, 22cqw); }
@@ -495,6 +678,7 @@
               <option value="simple">シンプル</option>
               <option value="yume">ゆめかわ</option>
               <option value="cyber">サイバー</option>
+              <option value="steam">スチームパンク</option>
             </select>
           </label>
         </div>
@@ -527,6 +711,7 @@
   <div id="displayView">
     <div class="d-decor" id="dDecor" aria-hidden="true"></div>
     <div class="d-decor-cyber" id="dDecorCyber" aria-hidden="true"></div>
+    <div class="d-decor-steam" id="dDecorSteam" aria-hidden="true"></div>
     <!-- ハートのグラデーションは1回だけ定義して、各得点プレートで使う -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
@@ -540,6 +725,10 @@
           <stop offset=".75" stop-color="#ffffff" stop-opacity=".08" />
           <stop offset="1" stop-color="#ffffff" stop-opacity=".45" />
         </radialGradient>
+        <radialGradient id="steamBrass" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="50">
+          <stop offset="0" stop-color="#a88d58" /><stop offset=".72" stop-color="#ad925c" /><stop offset=".86" stop-color="#97794a" /><stop offset=".94" stop-color="#7e6438" /><stop offset="1" stop-color="#5f4a27" />
+        </radialGradient>
+        <radialGradient id="steamRivet" cx=".4" cy=".36" r=".7"><stop offset="0" stop-color="#d6c08c" /><stop offset=".5" stop-color="#8c7246" /><stop offset="1" stop-color="#3a2d15" /></radialGradient>
         <linearGradient id="heartShine" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffffff" stop-opacity=".95" />
           <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
@@ -570,6 +759,100 @@
       <circle cx="74" cy="17" r="1.6" fill="#fff" opacity=".7" />
       <path d="M68 70c6-5 11-11 15-18" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" fill="none" stroke-linecap="round" />
     </svg>`;
+    // スチームパンクデザイン：歯車の形（歯数 teeth、外径 rOut、歯底 rIn、位相 ph 度）
+    function gearPath(teeth, rOut, rIn, ph) {
+      let d = ''; const step = 2 * Math.PI / teeth, p0 = (ph || 0) * Math.PI / 180;
+      for (let i = 0; i < teeth; i++) {
+        const a = p0 + i * step;
+        [[rIn, a - step * .30], [rOut, a - step * .17], [rOut, a + step * .17], [rIn, a + step * .30]].forEach(([r, t], j) => {
+          d += (i === 0 && j === 0 ? 'M' : 'L') + (r * Math.cos(t)).toFixed(2) + ' ' + (r * Math.sin(t)).toFixed(2) + ' ';
+        });
+      }
+      return d + 'Z';
+    }
+    const ringPath = r => `M${r} 0A${r} ${r} 0 1 0 ${-r} 0A${r} ${r} 0 1 0 ${r} 0Z`;
+    // 得点の歯車：大歯車32枚と小歯車8枚。歯の大きさをそろえ、小歯車は逆向きに4倍の速さで回すと噛み合ったまま動く
+    const STEAM_GEAR = (() => {
+      const GM = 50 / 17, GN = 32, PN = 8;
+      const rp = GM * GN / 2, ro = rp + GM, rr = rp - 1.25 * GM, rim = rr - 4.8;
+      let spokes = '', rivets = '';
+      for (let i = 0; i < 6; i++) {
+        const a = (i * 60 + 30) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+        const P = (w, r) => `${(-w * sn + r * c).toFixed(2)} ${(w * c + r * sn).toFixed(2)}`;
+        spokes += `<path d="M${P(4, 22)}L${P(5, rim + 1)}L${P(-5, rim + 1)}L${P(-4, 22)}Z"/>`;
+        rivets += `<circle cx="${(34.4 * c).toFixed(2)}" cy="${(34.4 * sn).toFixed(2)}" r="1.55"/>`;
+      }
+      const prp = GM * PN / 2, pro = prp + GM, prr = prp - 1.25 * GM;
+      const hex = [0, 1, 2, 3, 4, 5].map(k => { const a = k * Math.PI / 3; return (k ? 'L' : 'M') + (3.1 * Math.cos(a)).toFixed(2) + ' ' + (3.1 * Math.sin(a)).toFixed(2); }).join('') + 'Z';
+      const pin = side => `<svg class="pin ${side}" viewBox="-16 -16 32 32"><g class="gspin">
+          <path d="${gearPath(PN, pro, prr, 22.5)}" fill="url(#steamBrass)" stroke="#3b2e16" stroke-width=".6" stroke-linejoin="round"/>
+          <circle r="${(prr - 1.8).toFixed(2)}" fill="none" stroke="rgba(30,22,10,.55)" stroke-width=".7"/>
+          <circle r="4.6" fill="#7f6a40" stroke="#2c2312" stroke-width=".6"/><path d="${hex}" fill="#2a2724" stroke="#0d0c0b" stroke-width=".5"/><circle r="1.1" fill="#151413"/></g></svg>`;
+      const ticks = Array.from({ length: 48 }, (_, i) => { const a = i * 7.5 * Math.PI / 180, r1 = i % 6 === 0 ? 51.6 : 52.6;
+        return `<line x1="${(r1 * Math.cos(a)).toFixed(2)}" y1="${(r1 * Math.sin(a)).toFixed(2)}" x2="${(55 * Math.cos(a)).toFixed(2)}" y2="${(55 * Math.sin(a)).toFixed(2)}"/>`; }).join('');
+      return `<div class="d-gear" aria-hidden="true">
+        <svg class="bay" viewBox="-60 -60 120 120"><g stroke="rgba(184,155,94,.32)" stroke-width=".7">${ticks}</g>
+          <g fill="url(#steamRivet)" stroke="rgba(0,0,0,.5)" stroke-width=".4"><circle cx="-53" cy="-53" r="2.3"/><circle cx="53" cy="-53" r="2.3"/></g></svg>
+        ${pin('l')}${pin('r')}
+        <svg class="big" viewBox="-60 -60 120 120"><g class="gspin">
+          <path d="${gearPath(GN, ro, rr, 0)} ${ringPath(rim)}" fill="url(#steamBrass)" fill-rule="evenodd" stroke="#3b2e16" stroke-width=".6" stroke-linejoin="round"/>
+          <g fill="url(#steamBrass)" stroke="#3b2e16" stroke-width=".5">${spokes}<circle r="25"/></g>
+          <circle r="${rim.toFixed(2)}" fill="none" stroke="rgba(25,18,8,.65)" stroke-width="1"/>
+          <circle r="${(rim + 1.1).toFixed(2)}" fill="none" stroke="rgba(255,236,190,.16)" stroke-width=".6"/>
+          <circle r="${(rr - .6).toFixed(2)}" fill="none" stroke="rgba(40,28,10,.4)" stroke-width=".8"/>
+          <g fill="url(#steamRivet)" stroke="rgba(20,14,6,.6)" stroke-width=".35">${rivets}</g></g></svg>
+        <div class="face"></div>
+      </div>`;
+    })();
+    // 歯車の回り方：加点は右回りにゆっくり重く、減点は左回りに素早く、タイムレースの得点公開は大きく回して途中で数字が出る
+    const STEAM_TURN = {
+      up: { deg: 180, dur: 1900, ease: 'cubic-bezier(.55,0,.25,1)', outDel: 520, outDur: 260, inDel: 780, inDur: 460 },
+      down: { deg: -270, dur: 440, ease: 'cubic-bezier(.05,.75,.2,1)', outDel: 60, outDur: 120, inDel: 180, inDur: 220 },
+      reveal: { deg: 300, dur: 2600, ease: 'cubic-bezier(.55,0,.2,1)', inDel: 1300, inDur: 1000 },
+    };
+    const SHUT_MS = 2000, SLAM_AT = 1620, LIFT_MS = 240;
+    // 表示画面は毎回作り直すので、前回の得点と扉の状態を覚えておき、変わったときだけ動かす。
+    // 作り直しても動きが途中から続くように、経過時間ぶんだけ開始を前にずらす（負の animation-delay）
+    const steamMem = {};
+    const isInt = t => /^-?\d+$/.test(t);
+    function steamFx(id, text, shut) {
+      const now = Date.now();
+      let m = steamMem[id];
+      if (!m) m = steamMem[id] = { text, angle: 0, anim: null, shut, shutPrev: shut, shutT0: 0 };
+      if (m.text !== text) {
+        const kind = text === '' ? null : m.text === '' ? 'reveal'
+          : isInt(m.text) && isInt(text) && Number(text) < Number(m.text) ? 'down' : 'up';
+        if (kind) { m.anim = { kind, a0: m.angle, a1: m.angle + STEAM_TURN[kind].deg, t0: now, old: kind === 'reveal' ? '' : m.text }; m.angle = m.anim.a1; }
+        else m.anim = null;
+        m.text = text;
+      }
+      if (m.shut !== shut) { m.shutPrev = m.shut; m.shut = shut; m.shutT0 = now; }
+      const fx = { gbCls: '', gbStyle: `--a1:${m.angle}deg`, scoreCls: '', scoreStyle: '', old: '', oldCls: '', oldStyle: '', colCls: '', colStyle: '', shutHtml: '' };
+      const a = m.anim;
+      if (a) {
+        const T = STEAM_TURN[a.kind], el = now - a.t0;
+        if (el < Math.max(T.dur, T.inDel + T.inDur)) {
+          fx.gbCls = 'turn';
+          fx.gbStyle = `--a0:${a.a0}deg;--a1:${a.a1}deg;--gd:${T.dur}ms;--ge:${T.ease};--gdel:${-el}ms`;
+          fx.scoreCls = a.kind === 'reveal' ? 'reveal' : 'in-' + a.kind;
+          fx.scoreStyle = `--ndel:${T.inDel - el}ms`;
+          if (a.old !== '' && el < T.outDel + T.outDur) {
+            fx.old = a.old; fx.oldCls = 'old out-' + a.kind; fx.oldStyle = `--ndel:${T.outDel - el}ms`;
+          }
+        } else m.anim = null;
+      }
+      // 石の扉
+      const sel = now - m.shutT0;
+      const rune = { fail: '失\n格', rest: '休' };
+      if (m.shut) {
+        const dropping = !m.shutPrev && sel < SHUT_MS;
+        fx.shutHtml = `<div class="d-shutter closed ${dropping ? 'drop' : ''}" style="--sdel:${-sel}ms"><div class="rune">${rune[m.shut] || ''}</div></div>`;
+        if (dropping || (!m.shutPrev && sel < SLAM_AT + 700)) { fx.colCls = 'slam'; fx.colStyle = `animation-delay:${SLAM_AT - sel}ms`; }
+      } else if (m.shutPrev && sel < LIFT_MS) {
+        fx.shutHtml = `<div class="d-shutter lift" style="--sdel:${-sel}ms"></div>`;
+      }
+      return fx;
+    }
     // ================= 状態 =================
     // 端末間で共有するのは state だけ。得点そのものは持たず、操作の記録（events）から毎回計算する。
     const STORAGE_KEY = 'scoreapp_state_v2';
@@ -849,11 +1132,38 @@
           ${nodes.map(([x, y]) => `<rect class="node" x="${x - 0.35}" y="${y - 0.6}" width=".7" height="1.2" />`).join('')}
         </svg>
         <div class="scan"></div>`;
+
+      // スチームパンク：奥で噛み合って回る歯車、黒鉄の枠、銅管と圧力弁、ときどき上がる蒸気
+      const gear = (cx, cy, teeth, rev, op) => {
+        const r = teeth * 5, rim = r - 22, hub = Math.max(14, r * .22);
+        let sp = '';
+        for (let i = 0; i < 5; i++) { const a = i * 72; sp += `<rect x="${-r * .07}" y="${-rim}" width="${r * .14}" height="${rim}" transform="rotate(${a})"/>`; }
+        return `<g transform="translate(${cx} ${cy})" opacity="${op}"><g class="g ${rev ? 'rev' : ''}" style="--t:${teeth * 2.2}s">
+          <path d="${gearPath(teeth, r + 5, r - 7, rev ? 180 / teeth : 0)} ${ringPath(rim)}" fill-rule="evenodd" fill="#5a4a2c" stroke="#1c160b" stroke-width="2"/>
+          <g fill="#4d3f25" stroke="#1c160b" stroke-width="1.5">${sp}<circle r="${hub}"/></g><circle r="${hub * .45}" fill="#1a1612"/></g></g>`;
+      };
+      const pos = (x, y, d, deg) => [x + d * Math.cos(deg * Math.PI / 180), y + d * Math.sin(deg * Math.PI / 180)];
+      const cluster = (x, y, mir) => {
+        const [bx, by] = pos(x, y, 280, mir ? -130 : -50), [cx2, cy2] = pos(bx, by, 160, mir ? -60 : -120);
+        return gear(x, y, 36, false, .9) + gear(bx, by, 20, true, .85) + gear(cx2, cy2, 12, false, .75);
+      };
+      const [tx, ty] = pos(1480, 60, 180, 160), [ux, uy] = pos(120, 60, 180, 20);
+      $('dDecorSteam').innerHTML = `
+        <svg class="gears" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+          ${cluster(110, 800, false)}${cluster(1490, 800, true)}
+          ${gear(1480, 60, 24, false, .8)}${gear(tx, ty, 12, true, .7)}
+          ${gear(120, 60, 24, true, .8)}${gear(ux, uy, 12, false, .7)}
+        </svg>
+        <div class="pipe"></div>
+        <div class="valve" style="left:calc(14% - 1.5vh)"></div><div class="valve" style="left:calc(86% - 1.5vh)"></div>
+        <div class="puff" style="left:14%"></div><div class="puff" style="left:86%;animation-delay:4.5s"></div>
+        <div class="fx"></div><div class="frame"></div>`;
     }
     function renderDisplay() {
       const theme = state.dispTheme || 'simple';
       $('displayView').classList.toggle('yume', theme === 'yume');
       $('displayView').classList.toggle('cyber', theme === 'cyber');
+      $('displayView').classList.toggle('steam', theme === 'steam');
       const g = game;
       $('dTitle').textContent = state.title || g.title;
       $('dNow').textContent = g.ruleKey === 'triple7' || g.ruleKey === 'ninehundred' ? g.header : (g.over ? '終了' : g.header);
@@ -914,7 +1224,8 @@
         const names = p.names.length ? p.names : [''];
         const nameLen = Math.max(...names.map(vlen), 2);
         const nameW = names.length > 1 ? (aff ? 30 : 40) : (aff ? 52 : 66);
-        const nameSize = `min(${nameW}cqw, ${(v.top ? 50 : 56) / nameLen}cqh)`;
+        const nameH = state.dispTheme === 'steam' ? 90 : (v.top ? 50 : 56);   // スチームパンクは名札の中の高さを基準にする（歯車や✕の段の分だけ名札が短くなるため）
+        const nameSize = `min(${nameW}cqw, ${nameH / nameLen}cqh)`;
         const affLen = Math.max(vlen(aff), 5);
         const affSize = `min(20cqw, ${56 / affLen}cqh)`;
         const scoreText = g.rule.teams ? v.main
@@ -923,8 +1234,16 @@
         const st = String(scoreText);
         const scoreCls = !/^-?\d+$/.test(st) ? 'txt' : st.length >= 3 ? 'len3' : '';   // 文字や3桁は小さめにする
         const showDetail = g.rule.teams || p.status === 'active';
-        return `<div class="d-cell"><div class="d-col ${cls}">
+        // スチームパンク：失格は石の扉が上から落ちる（500問耐久は名札だけ閉じてカードを見せる）。休みは名札だけ閉じて「休」
+        const shut = p.status === 'lose' && !g.rule.teams ? 'fail' : v.frozen ? 'rest' : '';
+        const fx = steamFx(p.id, st, shut);
+        const shutInPlate = shut === 'rest' || g.ruleKey === 'endurance';
+        const oldText = String(fx.old);
+        const oldCls = !isInt(oldText) ? 'txt' : oldText.length >= 3 ? 'len3' : '';
+        return `<div class="d-cell"><div class="d-col ${cls} ${fx.colCls}" style="${fx.colStyle}">
+          ${shutInPlate ? '' : fx.shutHtml}
           <div class="d-plate">
+            ${shutInPlate ? fx.shutHtml : ''}
             ${v.top ? `<div class="d-top ${esc(v.topCls || '')}">${esc(v.top)}</div>` : ''}
             <div class="d-namebox">
               ${names.length > 1
@@ -937,7 +1256,10 @@
           <div class="d-scoreplate ${g.ruleKey === 'endurance' && p.status === 'lose' ? 'bigcards' : ''}">
             ${HEART}${RING}
             ${stars}
-            <div class="d-score ${scoreCls}">${esc(scoreText)}</div>
+            <div class="d-gearbox ${fx.gbCls}" style="${fx.gbStyle}">${STEAM_GEAR}
+              ${fx.oldCls ? `<div class="d-score ${oldCls} ${fx.oldCls}" style="${fx.oldStyle}">${esc(oldText)}</div>` : ''}
+              <div class="d-score ${scoreCls} ${fx.scoreCls}" style="${fx.scoreStyle}">${esc(scoreText)}</div>
+            </div>
             ${showDetail ? (v.sub || []).map(t => `<div class="d-sub ${g.ruleKey === 'nbyn' ? 'big' : ''}">${esc(t)}</div>`).join('') : ''}
             ${showDetail || g.ruleKey === 'endurance' ? marks : '' /* 500問耐久は失格後もカードを出す */}
           </div>
