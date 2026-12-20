@@ -1406,7 +1406,7 @@
 
     // ================= タイマー =================
     // 動いている間は終了時刻（endsAt）だけを共有する。止めたら残り時間（leftMs）を持つ。
-    const hasTimer = () => state.rule === 'ninehundred';
+    const hasTimer = () => state.rule === 'ninehundred' || (QR.RULES[state.rule] || {}).family === 'number';   // Number N も制限時間を使える
     const timerMin = () => QR.config(state.rule, state.cfgs[state.rule]).timerMin || 0;
     function timerLeft() {
       const t = state.timer;
@@ -1637,6 +1637,7 @@
       if (r.family === 'number') lastNumberRule = v;
       state.rule = v;
       state.events = [];
+      state.timer.endsAt = null; state.timer.leftMs = null;   // 形式を変えたらタイマーはその形式の時間に戻す
       while (state.players.length < need) state.players.push({ id: newId(), name: '', aff: '', adv: 0 });
       state.players = state.players.slice(0, need);
       saveState();
