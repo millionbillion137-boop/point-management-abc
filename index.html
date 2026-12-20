@@ -429,6 +429,13 @@
     #displayView.steam .d-timer { color: #F2F2F2; }
     /* ===== 得点が変わったときの演出（ゆめかわ・サイバー） ===== */
     .d-fx { display: none; }
+    /* TOMOE：同じポジションの名前プレートを横に並べ、その下に α・β の得点プレートを1枚 */
+    .d-plates { flex: 0 0 68cqh; min-height: 0; display: flex; gap: 1.2cqh; }
+    #displayView.yume .d-plates, #displayView.cyber .d-plates, #displayView.steam .d-plates { flex: 1 1 0; }
+    .d-plates > .d-subcol { flex: 1 1 0; min-width: 0; height: auto; padding: 0; gap: 0; filter: none; overflow: visible; }
+    .d-plates > .d-subcol::before { display: none; }
+    .d-plates > .d-subcol > .d-plate { flex: 1 1 0; }
+    .d-poslabel { font-size: min(5cqh, 9cqw); font-weight: 900; }
     /* ゆめかわ：ハートがぷるんと揺れて、小さなハートときらめきが飛び出す。減点はしょんぼり縮む */
     #displayView.yume .fx-up .d-heart { animation: yumeJelly 1s cubic-bezier(.3,.7,.4,1) var(--fxd) both; transform-origin: 50% 85%; }
     #displayView.yume .fx-up .d-score { animation: yumePop .9s cubic-bezier(.2,1.6,.4,1) var(--fxd) both; }
@@ -1431,14 +1438,44 @@
           </div>
           <div class="d-team-formula">${esc(g.teamFormulas ? g.teamFormulas[t] : '')}</div>
           <div class="d-team-grid" style="grid-template-columns:repeat(${Math.max(ms.length, 1)}, minmax(0, 1fr))">
-            ${ms.map(([p, i]) => colHtml(p, i)).join('')}
+            ${g.rule.positions ? posGroupsHtml(t, ms) : ms.map(([p, i]) => colHtml(p, i)).join('')}
           </div>
         </div>`;
       }).join('');
     }
 
+    // TOMOE：同じポジションの人の名前プレートを並べ、その下に α・β の得点プレートを1枚ずつ置く
+    function posGroupsHtml(t, ms) {
+      const g = game;
+      const groups = [];
+      ms.forEach(([p, i]) => {
+        const last = groups[groups.length - 1];
+        if (last && last.pos === p.pos) last.ms.push([p, i]); else groups.push({ pos: p.pos, ms: [[p, i]] });
+      });
+      return groups.map(gr => {
+        const k = gr.ms.length;
+        const st = String(g.posPts[t][gr.pos]);
+        const key = `pos-${t}-${gr.pos}`;
+        const fx = steamFx(key, st, '');
+        const sfx = scoreFx(key, st);
+        const label = gr.pos === 'a' ? 'α' : 'β';
+        return `<div class="d-cell" style="grid-column: span ${k}"><div class="d-col d-group">
+          <div class="d-plates">${gr.ms.map(([p, i]) => colHtml(p, i, { plateOnly: true, k })).join('')}</div>
+          <div class="d-scoreplate ${sfx.cls}" style="${sfx.style}">
+            ${HEART}${RING}${sfx.html}
+            <div class="d-gearbox ${fx.gbCls}" style="${fx.gbStyle}">${STEAM_GEAR}
+              ${fx.oldCls ? `<div class="d-score ${fx.oldCls}" style="${fx.oldStyle}">${esc(fx.old)}</div>` : ''}
+              <div class="d-score ${fx.scoreCls}" style="${fx.scoreStyle}">${esc(st)}</div>
+            </div>
+            <div class="d-sub d-poslabel">${label}</div>
+          </div>
+        </div></div>`;
+      }).join('');
+    }
+
     // 1人（1番号）分の列：名前プレートと得点プレート
-    function colHtml(p, i) {
+    // opts.plateOnly：名前プレートだけを返す（TOMOE で k 人分の列をまとめるとき。幅は k 人分なので文字の大きさを割る）
+    function colHtml(p, i, opts = {}) {
         const g = game;
         const v = p.view;
         const aff = (state.players[i] && state.players[i].aff) || '';
@@ -1450,11 +1487,11 @@
         // 名前は1人か2人。2人のときは縦書きの列を2本並べる
         const names = p.names.length ? p.names : [''];
         const nameLen = Math.max(...names.map(vlen), 2);
-        const nameW = names.length > 1 ? (aff ? 30 : 40) : (aff ? 52 : 66);
+        const nameW = (names.length > 1 ? (aff ? 30 : 40) : (aff ? 52 : 66)) / (opts.k || 1);
         const nameH = state.dispTheme === 'steam' ? 90 : (v.top ? 50 : 56);   // スチームパンクは名札の中の高さを基準にする（歯車や✕の段の分だけ名札が短くなるため）
         const nameSize = `min(${nameW}cqw, ${nameH / nameLen}cqh)`;
         const affLen = Math.max(vlen(aff), 5);
-        const affSize = `min(20cqw, ${56 / affLen}cqh)`;
+        const affSize = `min(${20 / (opts.k || 1)}cqw, ${56 / affLen}cqh)`;
         const scoreText = g.rule.teams ? v.main
           : p.status === 'win' ? (g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order))
           : p.status === 'lose' ? '失格' : g.running ? '' : v.main;   // タイムレースのセット中は点数を隠す
@@ -1468,6 +1505,15 @@
         const shutInPlate = shut === 'rest' || g.ruleKey === 'endurance';
         const oldText = String(fx.old);
         const oldCls = !isInt(oldText) ? 'txt' : oldText.length >= 3 ? 'len3' : '';
+        if (opts.plateOnly) return `<div class="d-col d-subcol ${cls}">
+          <div class="d-plate">
+            ${v.top ? `<div class="d-top ${esc(v.topCls || '')}">${esc(v.top)}</div>` : ''}
+            <div class="d-namebox">
+              <div class="d-name" style="font-size:${nameSize}">${vtext(names.join('・'))}</div>
+              ${aff ? `<div class="d-aff" style="font-size:${affSize}">${vtext(aff)}</div>` : ''}
+            </div>
+            ${badges}
+          </div></div>`;
         return `<div class="d-cell"><div class="d-col ${cls} ${fx.colCls}" style="${fx.colStyle}">
           ${shutInPlate ? '' : fx.shutHtml}
           <div class="d-plate">
