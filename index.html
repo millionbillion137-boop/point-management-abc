@@ -120,6 +120,7 @@
     .d-timer:empty { display: none; }
     .d-msg { font-size: 3vh; color: #fcd34d; min-height: 0; }
     .d-msg:empty { display: none; }
+    .d-space { flex: 0 0 auto; height: 18vh; font-size: 4vh; line-height: 1.5; overflow: hidden; }
     .d-grid { flex: 1; display: grid; gap: 1.6vh 2vw; min-height: 0; align-content: center; }
     /* 1人分の列：上に名前プレート、下に得点プレート */
     .d-cell { container-type: size; min-height: 0; min-width: 0; }
@@ -552,6 +553,7 @@
       <div class="d-timer" id="dTimer"></div>
     </div>
     <div class="d-msg" id="dMsg"></div>
+    <div class="d-space" id="dSpace"></div>   <!-- 3行ほどの文章を出すための空き -->
     <div class="d-grid" id="displayGrid"></div>
     </div>
     <button id="exitDisplayBtn">操作画面へ戻る</button>
