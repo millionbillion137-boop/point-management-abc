@@ -50,6 +50,24 @@
     .progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
     .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
+    /* 問題CSV：読み込みボタン・読み上げる問題・「次の問題へ」 */
+    .qa-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
+    .qa-ctl .file-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 8px; border: 1px solid #94a3b8; background: #f8fafc; cursor: pointer; font-weight: 600; }
+    .qa-ctl .file-btn input { display: none; }
+    .qa-ctl .info { color: #64748b; font-size: .9rem; }
+    #nextBtn { margin-left: auto; font-weight: 800; padding: 8px 18px; }
+    #nextBtn.ready { background: #16a34a; border-color: #15803d; color: #fff; box-shadow: 0 0 0 3px rgba(22,163,74,.3); animation: nextPulse 1.2s ease-in-out infinite; }
+    @keyframes nextPulse { 50% { box-shadow: 0 0 0 7px rgba(22,163,74,.12); } }
+    .qa-now { flex-basis: 100%; padding: 8px 10px; border-radius: 8px; background: #f1f5f9; line-height: 1.6; }
+    .qa-now:empty { display: none; }
+    .qa-now .no { font-weight: 800; margin-right: .5em; }
+    .qa-now .a { color: #b91c1c; font-weight: 800; margin-left: 1em; white-space: nowrap; }
+    .qa-now.shown { background: #dcfce7; }
+    body.dark .qa-ctl { border-top-color: #334155; }
+    body.dark .qa-ctl .file-btn { background: #0f172a; border-color: #475569; color: #e2e8f0; }
+    body.dark .qa-now { background: #0f172a; }
+    body.dark .qa-now.shown { background: #14321f; }
+    body.dark .qa-now .a { color: #fca5a5; }
     .msg:empty { display: none; }
     .rule-title { font-size: 1.25rem; width: 100%; }
     .team-head { display: flex; align-items: baseline; gap: 10px; margin: 14px 4px 6px; }
@@ -549,6 +567,21 @@
     #displayView.steam .d-team-formula { color: var(--muted); }
     #displayView.steam .d-team-res { background: #4A4D50; border-radius: 0; }
     #displayView.steam .d-team.win .d-team-res { background: var(--accent); }
+    /* 問題文と正解（問題CSV）：「第◯問」の右の空きに置く。答えは最後の行の右端、入らなければ次の行の右端 */
+    .d-qa { position: absolute; z-index: 3; display: none; overflow: hidden; line-height: 1.45; text-align: left; overflow-wrap: anywhere;
+      padding: .7vh 1.2vw; border-radius: .8vh; background: rgba(13,18,32,.82); border: 1px solid #4b5878; color: #fff; font-weight: 700; }
+    .d-qa.on { display: block; }
+    .d-qa .q { }
+    .d-qa .a { float: right; margin-left: 1.6em; color: #fde047; font-weight: 900; }
+    #displayView.yume .d-qa { background: rgba(88,48,150,.62); border: 2px solid rgba(255,255,255,.7); border-radius: 2vh; color: #fff;
+      -webkit-text-stroke: .06em #6b21a8; paint-order: stroke fill; }
+    #displayView.yume .d-qa .a { color: #fef08a; }
+    #displayView.cyber .d-qa { border-radius: 0; background: rgba(6,24,48,.85); border: 1px solid rgba(34,211,238,.6); color: #e6fbff;
+      font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+      clip-path: polygon(1.2vh 0, 100% 0, 100% calc(100% - 1.2vh), calc(100% - 1.2vh) 100%, 0 100%, 0 1.2vh); }
+    #displayView.cyber .d-qa .a { color: #f0abfc; }
+    #displayView.steam .d-qa { border-radius: 0; background: rgba(22,20,17,.86); border: 0; box-shadow: inset 0 0 0 .3vh #6c5732, inset 0 0 0 .55vh #141210; color: #F2F2F2; padding: 1vh 1.4vw; }
+    #displayView.steam .d-qa .a { color: #e2c682; }
     /* N by N の掛け算の式は大きく */
     #displayView .d-sub.big { font-size: min(8cqh, 27cqw); }
     #displayView.yume .d-sub.big { font-size: min(6cqh, 22cqw); }
@@ -636,6 +669,13 @@
         <button id="resetAllBtn" class="danger">全リセット</button>
       </div>
       <div class="msg" id="msgLabel"></div>
+      <div class="qa-ctl">
+        <label class="file-btn">問題CSVを読み込む<input type="file" id="csvInput" accept=".csv,text/csv" /></label>
+        <span class="info" id="qaInfo"></span>
+        <button id="qaClearBtn" style="display:none">問題を外す</button>
+        <button id="nextBtn" style="display:none">次の問題へ ▶</button>
+        <div class="qa-now" id="qaNow"></div>
+      </div>
       <div id="playoffBox"></div>
       <div id="redBox" style="display:none"></div>
       <div class="timer-ctl" id="timerCtl">
@@ -743,6 +783,7 @@
     </div>
     <div class="d-msg" id="dMsg"></div>
     <div class="d-space" id="dSpace"></div>   <!-- 3行ほどの文章を出すための空き -->
+    <div class="d-qa" id="dQA" aria-live="polite"></div>   <!-- 問題文と正解：「第◯問」の右から、得点プレートの上まで -->
     <div class="d-grid" id="displayGrid"></div>
     </div>
     <button id="exitDisplayBtn">操作画面へ戻る</button>
@@ -876,6 +917,7 @@
       if (!Array.isArray(out.events)) out.events = [];
       if (!out.cfgs || typeof out.cfgs !== 'object') out.cfgs = {};
       out.timer = { ...d.timer, ...(out.timer || {}) };
+      if (out.qa && (typeof out.qa !== 'object' || !Array.isArray(out.qa.list))) delete out.qa;
       return out;
     }
     function loadState() {
@@ -1002,6 +1044,20 @@
         $('ruleTitle').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
         $('nowLabel').textContent = g.over ? `${g.header}　（終了）` : g.header;
         $('msgLabel').textContent = g.msg || '';
+        // 問題CSV：読む問題を出し、判定のあとは答えを見せたまま「次の問題へ」を待つ
+        const qa = state.qa && state.qa.list && state.qa.list.length ? state.qa : null;
+        const item = qaItem(g);
+        const pos = qa ? g.qaIdx - (qa.base || 0) : 0;
+        $('qaInfo').textContent = qa ? `${qa.name}（${Math.min(pos + 1, qa.list.length)} / ${qa.list.length}問目）` : 'CSVの1行目は見出し、A列：問題番号、B列：問題文、C列：正解';
+        $('qaClearBtn').style.display = qa ? '' : 'none';
+        $('nextBtn').style.display = qa ? '' : 'none';
+        $('nextBtn').disabled = !g.qaPending;
+        $('nextBtn').classList.toggle('ready', !!g.qaPending);
+        $('thruBtn').disabled = !!g.qaPending;
+        const qaNow = $('qaNow');
+        qaNow.classList.toggle('shown', !!g.qaPending);
+        qaNow.innerHTML = !qa ? '' : !item ? '<span class="no">問題はここまでです</span>'
+          : `<span class="no">${g.qaPending ? '答えを表示中' : '読む問題'}${item.no ? ` No.${esc(item.no)}` : ''}</span>Q. ${esc(item.q).replace(/\n/g, '<br>')}<span class="a">A. ${esc(item.a)}</span>`;
         // ボーダー上の同点（プレーオフ）：結果をボタンで入れる
         $('playoffBox').innerHTML = (g.playoff || []).map(po => {
           const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active');
@@ -1179,6 +1235,12 @@
         : g.ruleKey === 'ninehundred' ? g.header.replace('（開始前）', '')   // 「開始前」は管理画面だけに出す
         : (g.over ? '終了' : g.header);
       $('dMsg').textContent = g.msg || '';
+      // 問題CSV：判定のあと「次の問題へ」を押すまで、問題文と正解を出す
+      const item = g.qaPending ? qaItem(g) : null;
+      const qaBox = $('dQA');
+      const qaHtml = item ? `<span class="q">Q. ${esc(item.q.replace(/\s*\n\s*/g, ' '))}</span><span class="a">A. ${esc(item.a)}</span>` : '';
+      if (qaBox.dataset.html !== qaHtml) { qaBox.innerHTML = qaHtml; qaBox.dataset.html = qaHtml; }
+      qaBox.classList.toggle('on', !!item);
       const n = Math.max(g.players.length, 1);
       const rows = n <= 14 ? 1 : 2;
       const cols = Math.ceil(n / rows);
@@ -1189,10 +1251,38 @@
       grid.style.maxWidth = `${Math.min(96, cols * 11)}vw`;
       grid.style.margin = '0 auto';
       grid.style.width = '100%';
-      if (g.rule.teams) { renderTeams(grid); return; }
+      if (g.rule.teams) { renderTeams(grid); placeQA(); return; }
       grid.style.display = '';
       grid.innerHTML = g.players.map((p, i) => colHtml(p, i)).join('');
+      placeQA();
     }
+
+    // 問題文の枠の位置と文字の大きさ：「第◯問」の右から画面の右端まで、上は見出しの高さから得点プレートの上まで。
+    // 2〜3行に収まる大きさを探し、入りきらなければ小さくする
+    function placeQA() {
+      const box = $('dQA');
+      if (!box.classList.contains('on')) return;
+      const view = $('displayView').getBoundingClientRect();
+      const vh = view.height / 100, vw = view.width / 100;
+      const head = [$('dTitle'), $('dNow')].filter(el => el.textContent.trim()).map(el => el.getBoundingClientRect());
+      const right = head.length ? Math.max(...head.map(r => r.right)) : view.left + 2 * vw;
+      const top = head.length ? Math.min(...head.map(r => r.top)) : view.top + 2.5 * vh;
+      const grid = $('displayGrid').getBoundingClientRect();
+      let left = right - view.left + 2 * vw, width = view.width - left - 2.5 * vw, y = top - view.top;
+      if (width < 30 * vw) {   // 見出しが長くて右に場所がないときは、見出しの下に全幅で出す
+        left = 2.5 * vw; width = view.width - 5 * vw;
+        y = (head.length ? Math.max(...head.map(r => r.bottom)) : top) - view.top + .8 * vh;
+      }
+      const maxH = Math.max(6 * vh, grid.top - view.top - y - 1.2 * vh);
+      Object.assign(box.style, { left: left + 'px', top: y + 'px', width: width + 'px', maxHeight: maxH + 'px' });
+      // 3行に収まる大きさから始めて、はみ出すなら少しずつ小さくする
+      let fs = Math.min(4.2 * vh, (maxH - 1.4 * vh) / (3 * 1.45));
+      box.style.fontSize = fs + 'px';
+      while (fs > 1.4 * vh && box.scrollHeight > box.clientHeight + 1) { fs *= .92; box.style.fontSize = fs + 'px'; }
+    }
+    const replaceQA = () => { if (document.body.classList.contains('display-mode')) placeQA(); };
+    window.addEventListener('resize', replaceQA);
+    if (document.fonts) { document.fonts.addEventListener('loadingdone', replaceQA); document.fonts.ready.then(replaceQA); }   // 字体が届くと見出しの幅が変わる
 
     // AQL などのチーム戦：チームごとに得点と番号のプレートを並べる
     function renderTeams(grid) {
@@ -1405,6 +1495,58 @@
       saveState();
     };
 
+    // ================= 問題CSV =================
+    // ダブルクォーテーションで囲んだ欄の中のカンマ・改行・""（引用符そのもの）に対応する
+    function parseCSV(text) {
+      const rows = []; let row = [], f = '', q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) {
+          if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+          else f += c;
+        } else if (c === '"') q = true;
+        else if (c === ',') { row.push(f); f = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(f); rows.push(row); row = []; f = '';
+        } else f += c;
+      }
+      if (f !== '' || row.length) { row.push(f); rows.push(row); }
+      return rows;
+    }
+    // Excel の CSV は Shift_JIS のことが多いので、UTF-8 で読めなければ Shift_JIS で読み直す
+    function decodeCSV(buf) {
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (e) { try { return new TextDecoder('shift_jis').decode(buf); } catch (e2) { return new TextDecoder().decode(buf); } }
+    }
+    $('csvInput').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';   // 同じファイルを選び直しても読み込めるように
+      if (!file) return;
+      const text = decodeCSV(await file.arrayBuffer()).replace(/^\uFEFF/, '');
+      const list = parseCSV(text).slice(1)   // 1行目は見出し
+        .map(r => ({ no: String(r[0] ?? '').trim(), q: String(r[1] ?? '').trim(), a: String(r[2] ?? '').trim() }))
+        .filter(r => r.q || r.a);
+      if (!list.length) { alert('問題が見つかりませんでした。1行目が見出し、A列が問題番号、B列が問題文、C列が正解のCSVを選んでください。'); return; }
+      if (JSON.stringify(list).length > 150000) { alert('問題が多すぎて他の端末と同期できません。ファイルを分けて読み込んでください。'); return; }
+      if (state.qa && state.qa.list && state.qa.list.length && !confirm(`読み込んでいる問題（${state.qa.list.length}問）を「${file.name}」の${list.length}問で置き換えますか？`)) return;
+      // 新しい問題リストで上書きし、1問目から始める（得点の記録はそのまま）
+      const used = game ? game.qaIdx : 0;
+      state.qa = { name: file.name, list, base: used };
+      saveState();
+    });
+    $('qaClearBtn').onclick = () => {
+      if (!confirm('読み込んだ問題を外しますか？（得点の記録はそのまま）')) return;
+      delete state.qa;
+      saveState();
+    };
+    $('nextBtn').onclick = () => addEvent({ t: 'next' });
+    // いま読む（または答えを見せている）問題。読み込み直したときは、その時点から1問目にする
+    function qaItem(g) {
+      if (!g.qaOn) return null;
+      return state.qa.list[g.qaIdx - (state.qa.base || 0)] || null;
+    }
+
     $('settingsBtn').onclick = () => { document.body.classList.add('settings-open'); render(); };
     $('settingsCloseBtn').onclick = () => { document.body.classList.remove('settings-open'); render(); };
     $('thruBtn').onclick = () => addEvent({ t: 'thru' });
@@ -1442,6 +1584,7 @@
       if (!confirm('得点・誤答・セットなどをすべてリセットして最初からにしますか？（参加者と設定は残ります）')) return;
       state.events = [];
       state.timer.endsAt = null; state.timer.leftMs = null;
+      if (state.qa) state.qa.base = 0;   // 問題CSVも1問目から
       saveState();
     };
 

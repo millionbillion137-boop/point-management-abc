@@ -821,8 +821,15 @@
     const endless = !!state.endless;
     g.endless = endless;
     g.locked = new Set();
-    const endQuestion = () => { g.q++; g.locked.clear(); if (rule.onQuestionEnd) rule.onQuestionEnd(g); };
-    const ruleOk = p => p && !g.over && p.status === 'active' && (!rule.canAnswer || rule.canAnswer(g, p));
+    // 問題CSVを読み込んでいるとき：問題が終わったら答えを見せる間は進めず（判定も受け付けない）、「次の問題へ」(next) で次へ
+    g.qaOn = !!(state.qa && Array.isArray(state.qa.list) && state.qa.list.length);
+    g.qaIdx = 0; g.qaPending = false; g.qaHeld = '';
+    const headerNow = () => rule.header ? rule.header(g) : `第${g.q}問`;
+    const endQuestion = () => {
+      if (g.qaOn) { g.qaHeld = headerNow(); g.qaPending = true; }   // 番号は答えを見せている間、この問題のまま表示する
+      g.q++; g.locked.clear(); if (rule.onQuestionEnd) rule.onQuestionEnd(g);
+    };
+    const ruleOk = p => p && !g.over && !g.qaPending && p.status === 'active' && (!rule.canAnswer || rule.canAnswer(g, p));
     const canAnswer = p => ruleOk(p) && !g.locked.has(p.id);
 
     (state.events || []).forEach(e => {
@@ -844,8 +851,12 @@
           }
           break;
         case 'thru':
-          if (g.over) return;
+          if (g.over || g.qaPending) return;
           endQuestion();
+          break;
+        case 'next':   // 次の問題へ（問題CSVを読み込んでいるとき）
+          if (!g.qaPending) return;
+          g.qaPending = false; g.qaHeld = ''; g.qaIdx++;
           break;
         case 'redDraw':   // レッドカード問題の抽選（500問耐久クイズ）
           if (!rule.redDraw || !rule.redDraw(g, e.qs)) return;
@@ -857,7 +868,7 @@
           if (rule.startSet) rule.startSet(g);
           break;
         case 'set':
-          if (rule.endSet && !g.over) { rule.endSet(g); g.q = 1; g.locked.clear(); }
+          if (rule.endSet && !g.over) { rule.endSet(g); g.q = 1; g.locked.clear(); g.qaHeld = ''; }
           break;
         case 'adj': {
           if (!p || !rule.adjust.some(a => a[0] === e.f)) return;
@@ -891,7 +902,7 @@
       p.canAnswer = canAnswer(p);
     });
     g.title = rule.title(cfg);
-    g.header = rule.header ? rule.header(g) : `第${g.q}問`;
+    g.header = g.qaPending && g.qaHeld ? g.qaHeld : headerNow();
     return g;
   }
 
