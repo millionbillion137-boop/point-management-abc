@@ -141,7 +141,8 @@
     .d-timer:empty { display: none; }
     .d-msg { font-size: 3vh; color: #fcd34d; min-height: 0; }
     .d-msg:empty { display: none; }
-    .d-space { flex: 0 0 auto; height: 18vh; font-size: 4vh; line-height: 1.5; overflow: hidden; }
+    .d-space { flex: 0 0 auto; height: 18vh; font-size: 4vh; line-height: 1.5; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; }
+    .d-space > .d-msg { line-height: 1.4; }
     .d-grid { flex: 1; display: grid; gap: 1.6vh 2vw; min-height: 0; align-content: center; }
     /* 1人分の列：上に名前プレート、下に得点プレート */
     .d-cell { container-type: size; min-height: 0; min-width: 0; }
@@ -275,7 +276,7 @@
     #displayView.yume .d-col.frozen .d-plate { background: linear-gradient(160deg, rgba(186,230,253,.55), rgba(165,180,252,.45)); border-color: #e0f2fe; }
     #displayView.yume .d-col.win .d-plate { background: linear-gradient(160deg, rgba(253,230,138,.75), rgba(249,168,212,.7)); border-color: #fff;
       box-shadow: 0 0 4cqw #fde68a, 0 0 9cqw rgba(244,114,182,.8); }
-    #displayView.yume .d-col.win .d-score { color: #be185d; }
+    #displayView.yume .d-col.win .d-score { color: #f472b6; }   /* 勝ち抜けはパステル寄りのピンク */
     #displayView.yume .d-col.lose .d-plate { background: rgba(120,113,150,.35); border-color: rgba(255,255,255,.3); box-shadow: none; }
     #displayView.yume .d-col.lose .d-name, #displayView.yume .d-col.lose .d-aff { color: rgba(255,255,255,.45); -webkit-text-stroke-color: rgba(124,58,237,.35); }
     #displayView.yume .d-col.lose .d-heart { opacity: .35; filter: grayscale(.7); }
@@ -788,8 +789,7 @@
       <div class="d-now" id="dNow"></div>
       <div class="d-timer" id="dTimer"></div>
     </div>
-    <div class="d-msg" id="dMsg"></div>
-    <div class="d-space" id="dSpace"></div>   <!-- 3行ほどの文章を出すための空き -->
+    <div class="d-space" id="dSpace"><div class="d-msg" id="dMsg"></div></div>   <!-- 3行ほどの文章を出すための空き。案内の帯もこの中に出し、プレートの大きさを変えない -->
     <div class="d-qa" id="dQA" aria-live="polite"></div>   <!-- 問題文と正解：「第◯問」の右から、得点プレートの上まで -->
     <div class="d-grid" id="displayGrid"></div>
     </div>
