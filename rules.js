@@ -506,7 +506,9 @@
       this.finish(g, a > b ? 0 : b > a ? 1 : -1, `${maxQ}問終了`);
     },
     prepareCompare(g) {
-      g.teamScores = [this.score(g, 0), this.score(g, 1)];
+      // 勝利の得点を超えても、表示は勝利の得点で止める（例：200点以上は200）
+      const cap = num(g.cfg.target, 200);
+      g.teamScores = [0, 1].map(t => Math.min(this.score(g, t), cap));
       g.teamNames = [g.cfg.teamA, g.cfg.teamB];
       g.teamFormulas = [0, 1].map(t => this.members(g, t).map(p => p.pts).join(' × '));
       g.players.forEach(p => { p._team = p.team >= 0 ? g.teamScores[p.team] : -1; });
@@ -519,9 +521,14 @@
         label: p.team < 0 ? '—' : `${'AB'[p.team]}${p.num}`,
         top: `${p.num}番`,
         marks: { used: Math.min(p.wrongs, lockFrom), max: lockFrom },
-        badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : [],
+        badges: p.locked ? [{ text: '解答権なし', cls: 'out' }] : this.reach(g, p) ? [{ text: 'リーチ', cls: 'reach' }] : [],
         dim: p.locked,
       };
+    },
+    // 次にこの番号が正解したら勝利の得点に届くか
+    reach(g, p) {
+      if (g.over || p.team < 0 || p.locked || p.status !== 'active' || !p.pts) return false;
+      return this.score(g, p.team) / p.pts * (p.pts + 1) >= num(g.cfg.target, 200);
     },
     header(g) {
       const maxQ = num(g.cfg.maxQ, 40);
