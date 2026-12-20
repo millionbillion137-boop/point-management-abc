@@ -257,7 +257,14 @@
     /* ハートは列の幅より少し大きくして、得点を読みやすくする */
     #displayView.yume .d-scoreplate { position: relative; flex: 0 0 auto; align-self: center; width: min(118cqw, 32cqh); aspect-ratio: 100 / 92;
       background: none; border: 0; padding-bottom: 9%; gap: .6cqh; }
-    #displayView.yume .d-scoreplate > :not(.d-heart), #displayView.yume .d-gearbox > * { position: relative; z-index: 1; }   /* 得点はハートより手前 */
+    #displayView.yume .d-scoreplate > :not(.d-heart):not(.d-fx), #displayView.yume .d-gearbox > * { position: relative; z-index: 1; }   /* 得点はハートより手前 */
+    /* 得点はハートの真ん中に置き、星は上・式や印は下に振り分ける（上下の行は同じ高さに固定） */
+    #displayView.yume .d-scoreplate { display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+      justify-items: center; padding: 0 0 1%; gap: 0; }
+    #displayView.yume .d-pre { display: flex; grid-row: 1; grid-column: 1; align-self: end; }
+    #displayView.yume .d-score { grid-row: 2; grid-column: 1; line-height: 1; }
+    #displayView.yume .d-post { display: flex; flex-direction: column; align-items: center; gap: .6cqh; grid-row: 3; grid-column: 1; align-self: start; }
+    .d-pre, .d-post { display: contents; }
     .d-heart { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
       filter: drop-shadow(0 0 1.6cqw rgba(186,230,253,.85)) drop-shadow(0 0 3.5cqw rgba(216,180,254,.6)); }
     #displayView.yume .d-score { color: #5b21b6; font-size: min(11cqh, 44cqw); -webkit-text-stroke: .1em #fff; paint-order: stroke fill;   /* ハートと違う濃い紫に白ふち */
@@ -1527,13 +1534,15 @@
           </div>
           <div class="d-scoreplate ${g.ruleKey === 'endurance' && p.status === 'lose' ? 'bigcards' : ''} ${sfx.cls}" style="${sfx.style}">
             ${HEART}${RING}${sfx.html}
-            ${stars}
+            <div class="d-pre">${stars}</div>
             <div class="d-gearbox ${fx.gbCls}" style="${fx.gbStyle}">${STEAM_GEAR}
               ${fx.oldCls ? `<div class="d-score ${oldCls} ${fx.oldCls}" style="${fx.oldStyle}">${esc(oldText)}</div>` : ''}
               <div class="d-score ${scoreCls} ${fx.scoreCls}" style="${fx.scoreStyle}">${esc(scoreText)}</div>
             </div>
+            <div class="d-post">
             ${showDetail ? (v.sub || []).map(t => `<div class="d-sub ${g.ruleKey === 'nbyn' ? 'big' : ''}">${esc(t)}</div>`).join('') : ''}
             ${showDetail || g.ruleKey === 'endurance' ? marks : '' /* 500問耐久は失格後もカードを出す */}
+            </div>
           </div>
         </div></div>`;
     }
