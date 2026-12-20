@@ -10,7 +10,7 @@
   <!-- 表示画面（ゆめかわ）用の丸ゴシック。読み込めないときは端末のフォントで表示する -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&family=Orbitron:wght@600;800;900&display=swap" />
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #eef0f4; color: #1d2330; }
@@ -188,9 +188,11 @@
     /* ================= 表示画面：ゆめかわデザイン ================= */
     #displayView.yume { padding: 0; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
       background: linear-gradient(180deg, #1d1540 0%, #3a2466 38%, #6a3f8f 72%, #b78ac9 100%); }
+    #displayView.cyber .d-main,
     #displayView.yume .d-main { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.6vh; padding: 2.5vh 2vw; }
-    #displayView:not(.yume) .d-main { display: contents; }
+    #displayView:not(.yume):not(.cyber) .d-main { display: contents; }
     #displayView:not(.yume) .d-decor, #displayView:not(.yume) .d-heart { display: none; }
+    #displayView:not(.cyber) .d-decor-cyber, #displayView:not(.cyber) .d-ring { display: none; }
     .d-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
     .d-decor svg { position: absolute; overflow: visible; }
     /* 星：小さな光がゆっくりまたたく */
@@ -267,6 +269,102 @@
     #displayView.yume .d-team-formula { color: #fbcfe8; }
     #displayView.yume .d-team-res { background: linear-gradient(90deg, #a5b4fc, #c4b5fd); }
     #displayView.yume .d-team.win .d-team-res { background: linear-gradient(90deg, #f472b6, #fbbf24); }
+
+    /* ================= 表示画面：サイバーデザイン ================= */
+    #displayView.cyber { padding: 0; font-family: "Orbitron", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; color: #e6fbff;
+      background: radial-gradient(ellipse at 50% 0%, #0b2347 0%, #061229 45%, #02060f 100%); }
+    .d-decor-cyber { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .d-decor-cyber .grid { position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(56,189,248,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.10) 1px, transparent 1px),
+        linear-gradient(rgba(56,189,248,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.05) 1px, transparent 1px);
+      background-size: 8vh 8vh, 8vh 8vh, 2vh 2vh, 2vh 2vh; }
+    .d-decor-cyber .scan { position: absolute; inset: 0; background: repeating-linear-gradient(rgba(255,255,255,.025) 0 1px, transparent 1px 4px); }
+    .d-decor-cyber svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .d-decor-cyber .trace { fill: none; stroke: #22d3ee; stroke-width: 2; stroke-opacity: .45; filter: drop-shadow(0 0 4px #22d3ee); vector-effect: non-scaling-stroke; }
+    .d-decor-cyber .node { fill: #67e8f9; filter: drop-shadow(0 0 5px #22d3ee); }
+    .d-decor-cyber .pulse { fill: none; stroke: #a5f3fc; stroke-width: 3; stroke-dasharray: 4 96; stroke-linecap: round; vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 0 6px #67e8f9); animation: pulse 6s linear infinite; }
+    @keyframes pulse { to { stroke-dashoffset: -100; } }
+    @media (prefers-reduced-motion: reduce) { .d-decor-cyber .pulse, .d-ring .spin { animation: none; } }
+
+    #displayView.cyber .d-head { align-items: center; padding: .6vh 1.2vw; border: 1px solid rgba(34,211,238,.55); background: rgba(8,30,58,.55);
+      clip-path: polygon(1.4vh 0, 100% 0, 100% calc(100% - 1.4vh), calc(100% - 1.4vh) 100%, 0 100%, 0 1.4vh); }
+    #displayView.cyber .d-title { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-weight: 900; letter-spacing: .08em; color: #e6fbff; }
+    #displayView.cyber .d-title::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .5em; vertical-align: .12em;
+      background: #22d3ee; box-shadow: 0 0 .6em #22d3ee; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+    #displayView.cyber .d-now { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; color: #67e8f9; font-weight: 700; letter-spacing: .06em; }
+    #displayView.cyber .d-msg { align-self: flex-start; color: #02131f; font-weight: 800; padding: .2em 1.2em; background: #67e8f9;
+      clip-path: polygon(.6em 0, 100% 0, calc(100% - .6em) 100%, 0 100%); }
+
+    /* 面取りした角のプレート：外側がネオンのふち、内側が暗いパネル */
+    #displayView.cyber .d-col { filter: drop-shadow(0 0 .6cqw rgba(34,211,238,.75)); }
+    #displayView.cyber .d-plate { flex: 1 1 0; min-height: 0; border: 0; border-radius: 0; background: linear-gradient(180deg, #67e8f9, #0ea5e9 60%, #22d3ee);
+      clip-path: polygon(10cqw 0, 100% 0, 100% calc(100% - 10cqw), calc(100% - 10cqw) 100%, 0 100%, 0 10cqw); }
+    #displayView.cyber .d-plate::after { content: ""; position: absolute; inset: max(2px, .9cqw); z-index: 0;
+      background: linear-gradient(180deg, rgba(10,36,70,.96), rgba(3,12,28,.97)), repeating-linear-gradient(rgba(103,232,249,.06) 0 1px, transparent 1px 3px);
+      background-blend-mode: screen;
+      clip-path: polygon(9.4cqw 0, 100% 0, 100% calc(100% - 9.4cqw), calc(100% - 9.4cqw) 100%, 0 100%, 0 9.4cqw); }
+    #displayView.cyber .d-plate > * { position: relative; z-index: 1; }
+    #displayView.cyber .d-name { color: #f0fdff; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-weight: 900; }
+    #displayView.cyber .d-aff { color: #7dd3fc; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+    #displayView.cyber .d-top { background: transparent; color: #67e8f9; border-bottom: max(1px, .5cqw) solid rgba(103,232,249,.6); letter-spacing: .1em; }
+    #displayView.cyber .d-top.moved { color: #fde047; }
+    #displayView.cyber .d-badge { background: #22d3ee; color: #02131f; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; letter-spacing: .1em; }
+    #displayView.cyber .d-badge.rest { background: #60a5fa; }
+    #displayView.cyber .d-badge.out { background: #334155; color: #94a3b8; }
+    #displayView.cyber .d-badge.sd { background: #fb923c; }
+    #displayView.cyber .d-badge.reach { background: #f0abfc; color: #3b0764; }
+
+    /* 得点プレート：シアンのホログラム。四隅のブラケットと分割された円形メーター */
+    #displayView.cyber .d-scoreplate { position: relative; flex: 0 0 30cqh; border: max(1px, .5cqw) solid rgba(103,232,249,.9); border-radius: 0;
+      background: linear-gradient(180deg, rgba(34,211,238,.22), rgba(14,165,233,.10) 60%, rgba(34,211,238,.20)),
+        repeating-linear-gradient(rgba(165,243,252,.10) 0 1px, transparent 1px 4px), linear-gradient(#04172e, #031024);
+      clip-path: polygon(0 0, calc(100% - 8cqw) 0, 100% 8cqw, 100% 100%, 8cqw 100%, 0 calc(100% - 8cqw)); gap: .6cqh; overflow: hidden; }
+    #displayView.cyber .d-scoreplate::before, #displayView.cyber .d-scoreplate::after { content: ""; position: absolute; width: 14cqw; height: 14cqw; z-index: 2; }
+    #displayView.cyber .d-scoreplate::before { left: 3cqw; top: 3cqw; border-left: max(2px, 1cqw) solid #a5f3fc; border-top: max(2px, 1cqw) solid #a5f3fc; }
+    #displayView.cyber .d-scoreplate::after { right: 3cqw; bottom: 3cqw; border-right: max(2px, 1cqw) solid #a5f3fc; border-bottom: max(2px, 1cqw) solid #a5f3fc; }
+    #displayView.cyber .d-scoreplate > :not(.d-ring) { position: relative; z-index: 1; }
+    .d-ring { position: absolute; left: 50%; top: 50%; width: min(27cqh, 94cqw); height: min(27cqh, 94cqw); transform: translate(-50%, -50%); z-index: 0; overflow: visible; }
+    .d-ring .spin { transform-origin: 50px 50px; animation: spin 24s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #displayView.cyber .d-score { font-family: "Orbitron", system-ui, sans-serif; font-weight: 800; color: #ecfeff; font-size: min(11cqh, 46cqw); }
+    #displayView.cyber .d-score.len3 { font-size: min(8cqh, 31cqw); }
+    #displayView.cyber .d-score.txt { font-size: min(6cqh, 22cqw); font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-weight: 900; }
+    #displayView.cyber .d-sub { color: #a5f3fc; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-weight: 700; }
+    /* 誤答の印などはプログレスバーのような区切りのバーにする */
+    #displayView.cyber .d-marks { gap: 1.2cqw; }
+    #displayView.cyber .d-marks span { width: min(5cqh, 16cqw); height: min(1.6cqh, 5cqw); border-radius: 0; border: max(1px, .4cqw) solid #67e8f9; background: rgba(103,232,249,.12);
+      transform: skewX(-20deg); }
+    #displayView.cyber .d-marks span.on { background: #f43f5e; border-color: #fda4af; box-shadow: 0 0 1.2cqw #f43f5e; }
+    #displayView.cyber .d-marks.yellow span { width: min(3.2cqh, 11cqw); height: min(4.8cqh, 16cqw); transform: none; }
+    #displayView.cyber .d-marks.yellow span.on { background: #facc15; border-color: #fef08a; box-shadow: 0 0 1.2cqw #facc15; }
+    #displayView.cyber .d-marks.yellow span.red { background: #ef4444; border-color: #fecaca; box-shadow: 0 0 1.2cqw #ef4444; }
+    #displayView.cyber .d-stars span { color: rgba(103,232,249,.3); }
+    #displayView.cyber .d-stars span.on { color: #fde047; }
+
+    /* 状態ごとの見た目 */
+    #displayView.cyber .d-col.chain { filter: drop-shadow(0 0 1.4cqw #fde047); }
+    #displayView.cyber .d-col.chain .d-plate { background: linear-gradient(180deg, #fef08a, #facc15); }
+    #displayView.cyber .d-col.frozen .d-plate { background: linear-gradient(180deg, #bfdbfe, #60a5fa); }
+    #displayView.cyber .d-col.win { filter: drop-shadow(0 0 1.4cqw #f0abfc); }
+    #displayView.cyber .d-col.win .d-plate { background: linear-gradient(180deg, #f5d0fe, #e879f9); }
+    #displayView.cyber .d-col.win .d-scoreplate { border-color: #f0abfc; background: linear-gradient(180deg, rgba(232,121,249,.35), rgba(192,38,211,.18)), linear-gradient(#1a0b2e, #12071f); }
+    #displayView.cyber .d-col.lose { filter: none; }
+    #displayView.cyber .d-col.lose .d-plate { background: #334155; }
+    #displayView.cyber .d-col.lose .d-name, #displayView.cyber .d-col.lose .d-aff { color: #64748b; }
+    #displayView.cyber .d-col.lose .d-scoreplate { border-color: #334155; background: #0b1220; }
+    #displayView.cyber .d-col.lose .d-score { color: #64748b; }
+    #displayView.cyber .d-col.lose .d-ring { opacity: .25; }
+
+    /* チーム戦 */
+    #displayView.cyber .d-team { border-radius: 0; border: 1px solid rgba(34,211,238,.55); background: rgba(6,24,48,.55);
+      clip-path: polygon(2vh 0, 100% 0, 100% calc(100% - 2vh), calc(100% - 2vh) 100%, 0 100%, 0 2vh); }
+    #displayView.cyber .d-team-head { border-bottom: .3vh solid rgba(103,232,249,.7); }
+    #displayView.cyber .d-team-name { color: #e6fbff; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-weight: 900; }
+    #displayView.cyber .d-team-score { font-family: "Orbitron", system-ui, sans-serif; color: #67e8f9; }
+    #displayView.cyber .d-team-formula { color: #7dd3fc; font-family: "Orbitron", system-ui, sans-serif; }
+    #displayView.cyber .d-team-res { background: #334155; border-radius: 0; }
+    #displayView.cyber .d-team.win .d-team-res { background: #e879f9; color: #3b0764; }
     #exitDisplayBtn { position: fixed; right: 1vw; bottom: 1vh; opacity: .12; background: #fff; }
     #exitDisplayBtn:hover { opacity: .8; }
     /* ダークモード（管理画面・設定・ルーム入力。表示画面はもともと暗い配色） */
@@ -386,6 +484,7 @@
           <label>表示画面のデザイン
             <select id="themeSelect">
               <option value="yume">ゆめかわ</option>
+              <option value="cyber">サイバー</option>
               <option value="simple">シンプル</option>
             </select>
           </label>
@@ -418,6 +517,7 @@
   <!-- 表示画面 -->
   <div id="displayView">
     <div class="d-decor" id="dDecor" aria-hidden="true"></div>
+    <div class="d-decor-cyber" id="dDecorCyber" aria-hidden="true"></div>
     <!-- ハートのグラデーションは1回だけ定義して、各得点プレートで使う -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
@@ -723,9 +823,27 @@
       </svg>`;
       parts.push(balloon(2, 30, 12, '#ffb3d9', 0), balloon(9, 52, 9, '#b9e6ff', 2.5), balloon(88, 36, 11, '#d6c2ff', 1.2), balloon(94, 58, 8, '#fff1a8', 3.6), balloon(80, 60, 7, '#ffc9e8', 5));
       $('dDecor').innerHTML = parts.join('');
+
+      // サイバー：グリッドと、画面の端を走る電子回路のライン
+      const tr = [
+        'M0 12 H8 L12 16 H22', 'M100 10 H90 L86 14 H74', 'M0 88 H10 L14 84 H26 L29 87 H38', 'M100 90 H92 L88 86 H70',
+        'M3 0 V20 L6 23 V34', 'M97 0 V24 L94 27 V40', 'M3 100 V76 L6 73 V62', 'M97 100 V72 L94 69 V58',
+      ];
+      const nodes = [[22, 16], [74, 14], [38, 87], [70, 86], [6, 34], [94, 40], [6, 62], [94, 58]];
+      $('dDecorCyber').innerHTML = `<div class="grid"></div>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          ${tr.map(d => `<path class="trace" d="${d}" />`).join('')}
+          ${tr.map((d, i) => `<path class="pulse" pathLength="100" d="${d}" style="animation-delay:${(i * 0.7).toFixed(1)}s" />`).join('')}
+        </svg>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="pointer-events:none">
+          ${nodes.map(([x, y]) => `<rect class="node" x="${x - 0.35}" y="${y - 0.6}" width=".7" height="1.2" />`).join('')}
+        </svg>
+        <div class="scan"></div>`;
     }
     function renderDisplay() {
-      $('displayView').classList.toggle('yume', (state.dispTheme || 'yume') === 'yume');
+      const theme = state.dispTheme || 'yume';
+      $('displayView').classList.toggle('yume', theme === 'yume');
+      $('displayView').classList.toggle('cyber', theme === 'cyber');
       const g = game;
       $('dTitle').textContent = state.title || g.title;
       $('dNow').textContent = g.ruleKey === 'triple7' || g.ruleKey === 'ninehundred' ? g.header : (g.over ? '終了' : g.header);
@@ -807,7 +925,7 @@
             ${badges}
           </div>
           <div class="d-scoreplate">
-            ${HEART}
+            ${HEART}${RING}
             ${stars}
             <div class="d-score ${scoreCls}">${esc(scoreText)}</div>
             ${showDetail ? (v.sub || []).map(t => `<div class="d-sub">${esc(t)}</div>`).join('') : ''}
@@ -815,6 +933,12 @@
           </div>
         </div></div>`;
     }
+    // サイバーデザインの得点プレート：分割された円形のデジタルメーター
+    const RING = `<svg class="d-ring" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="3" stroke-dasharray="6.2 2.4" />
+      <g class="spin"><circle cx="50" cy="50" r="40" fill="none" stroke="#a5f3fc" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="40 12 8 12 30 20 6 123" /></g>
+      <circle cx="50" cy="50" r="34" fill="none" stroke="#0ea5e9" stroke-opacity=".35" stroke-width=".8" />
+    </svg>`;
     // 縦書き用：1文字ずつ並べる。空白は小さな間、長音や波線は90度回す
     const vchars = t => [...String(t).trim()].map(c => /\s/.test(c) ? ' ' : c).filter((c, i, a) => !(c === ' ' && a[i - 1] === ' '));
     const vlen = t => vchars(t).reduce((n, c) => n + (c === ' ' ? 0.25 : 1), 0);
