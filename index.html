@@ -1290,7 +1290,9 @@
       const right = head.length ? Math.max(...head.map(r => r.right)) : view.left + 2 * vw;
       const top = head.length ? Math.min(...head.map(r => r.top)) : view.top + 2.5 * vh;
       const grid = $('displayGrid').getBoundingClientRect();
-      let left = right - view.left + 2 * vw, width = view.width - left - 2.5 * vw, y = top - view.top;
+      const tm = $('dTimer'), tr = tm.textContent.trim() ? tm.getBoundingClientRect() : null;   // タイマーが出ているときは、その左までにする
+      const edge = tr ? tr.left - view.left - 2 * vw : view.width - 2.5 * vw;
+      let left = right - view.left + 2 * vw, width = edge - left, y = top - view.top;
       if (width < 30 * vw) {   // 見出しが長くて右に場所がないときは、見出しの下に全幅で出す
         left = 2.5 * vw; width = view.width - 5 * vw;
         y = (head.length ? Math.max(...head.map(r => r.bottom)) : top) - view.top + .8 * vh;
