@@ -1226,7 +1226,7 @@
 
         // 進行
         $('ruleTitle').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
-        $('nowLabel').textContent = g.poActive ? `${g.header}　（プレーオフ中）` : g.over ? `${g.header}　（終了）` : g.header;
+        $('nowLabel').textContent = g.poActive ? (rule.poWord ? g.header : `${g.header}　（プレーオフ中）`) : g.over ? `${g.header}　（終了）` : g.header;
         $('msgLabel').textContent = g.msg || '';
         // 問題CSV：読む問題を出し、判定のあとは答えを見せたまま「次の問題へ」を待つ
         const qa = state.qa && state.qa.list && state.qa.list.length ? state.qa : null;
@@ -1262,10 +1262,10 @@
           const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active' && !out.includes(p.id));
           const done = po.ids.filter(id => g.byId[id] && g.byId[id].status === po.kind).length;
           if (!left.length || done >= po.n) return '';
-          const word = po.kind === 'win' ? '勝ち抜け' : '失格';
+          const word = po.kind === 'win' ? rule.winWord || '勝ち抜け' : '失格';
           const now = g.poActive === po;
-          const how = po.kind === 'win' ? '正解で勝ち抜け・誤答で敗退' : '正解で残留・誤答で失格';
-          return `<div class="playoff${now ? ' now' : ''}"><b>${po.kind === 'win' ? '勝ち抜け' : '脱落'}プレーオフ（残り${po.n - done}枠）</b>
+          const how = po.kind === 'win' ? `正解で${word}・誤答で敗退` : '正解で残留・誤答で失格';
+          return `<div class="playoff${now ? ' now' : ''}"><b>${rule.poWord ? `優勝決定${rule.poWord}` : `${po.kind === 'win' ? '勝ち抜け' : '脱落'}プレーオフ（残り${po.n - done}枠）`}</b>
             <span class="muted">${now ? `対象者だけ○×を押せます（${how}）` : 'この前のプレーオフのあとに行います'}</span>
             ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
@@ -1448,7 +1448,7 @@
       $('displayView').dataset.rule = game.ruleKey;   // 得点プレートの段の高さをルールごとに決めるため
       const g = game;
       $('dTitle').textContent = state.title || g.title;
-      $('dNow').textContent = g.poActive ? 'プレーオフ' : g.ruleKey === 'triple7' ? g.header
+      $('dNow').textContent = g.poActive ? (g.rule.poWord ? g.header : 'プレーオフ') : g.ruleKey === 'triple7' ? g.header
         : g.ruleKey === 'ninehundred' ? g.header.replace('（開始前）', '')   // 「開始前」は管理画面だけに出す
         : (g.over ? '終了' : g.header);
       $('dMsg').textContent = toLose(g.msg || '', g);   // 表示画面では「失格」を「LOSE」と出す
