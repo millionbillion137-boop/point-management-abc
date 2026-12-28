@@ -49,6 +49,7 @@
     .cfg-grid .sets-table input { width: 4.2em; text-align: center; }
     .progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
+    .progress .now.tight { margin-right: 0; }
     .set-pick { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
     /* 問題CSV：読み込みボタン・読み上げる問題・「次の問題へ」 */
@@ -1237,10 +1238,11 @@
         }
         // やるセットの手動選択。選択肢は変わったときだけ作り直す（開いている途中で閉じないように）
         $('setPick').style.display = rule.hasSets ? '' : 'none';
+        $('nowLabel').classList.toggle('tight', !!rule.hasSets);   // 選択欄は「第◯セット」のすぐ右に置く
         if (rule.hasSets) {
           const n = rule.setCount(g), sel = $('setSelect');
           const opts = (g.over ? '<option value="">終了</option>' : '') + Array.from({ length: n }, (_, i) =>
-            `<option value="${i}">${g.ruleKey === 'endurance' && i === n - 1 ? `第${n}セット（最終）` : `第${i + 1}セット`}</option>`).join('');
+            `<option value="${i}">${g.ruleKey === 'endurance' && i === n - 1 ? '最終セット' : `第${i + 1}セット`}</option>`).join('');
           if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
           sel.value = g.over ? '' : String(g.set);
           sel.disabled = !rule.canSelectSet(g);
