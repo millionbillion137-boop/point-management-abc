@@ -262,7 +262,7 @@
     #displayView.yume .d-badge.sd { background: linear-gradient(90deg, #fdba74, #f9a8d4); color: #7c2d12; }
     #displayView.yume .d-badge.reach { background: linear-gradient(90deg, #f472b6, #c084fc); color: #fff; box-shadow: 0 0 2cqw #f472b6; }
     #displayView.yume .d-badge.star { background: #fde68a; color: #7c2d12; }
-    #displayView.yume .d-badge.fin { background: linear-gradient(90deg, #fbcfe8, #ddd6fe 50%, #bfdbfe); color: #6d28d9; }
+    #displayView.yume .d-badge.fin { background: #ddd6fe; color: #6d28d9; }
 
     /* 得点プレート：ぷっくりしたシャボン玉のハート */
     /* ハートは列の幅より少し大きくして、得点を読みやすくする */
@@ -292,8 +292,10 @@
     /* 状態ごとの見た目 */
     #displayView.yume .d-col.chain .d-plate { border-color: #fff7ae; box-shadow: 0 0 4cqw #fde047, 0 0 8cqw rgba(244,114,182,.7), inset 0 0 4cqw rgba(255,255,255,.4); }
     #displayView.yume .d-col.frozen .d-plate { background: linear-gradient(160deg, rgba(186,230,253,.55), rgba(165,180,252,.45)); border-color: #e0f2fe; }
-    #displayView.yume .d-col.win .d-plate { background: linear-gradient(170deg, rgba(249,168,212,.85), rgba(196,148,255,.8) 55%, rgba(147,197,253,.8)); border-color: #fff;
-      box-shadow: 0 0 3cqw #f0abfc, 0 0 7cqw rgba(167,139,250,.75), inset 0 0 5cqw rgba(255,255,255,.45); }
+    /* 優勝（勝ち抜け）と完走の枠はグラデーションにせず一色で塗る */
+    #displayView.yume .d-col:has(.d-badge.fin) .d-plate { background: #7f60b8; box-shadow: 0 0 3cqw rgba(196,181,253,.6); }
+    #displayView.yume .d-col.win .d-plate, #displayView.yume .d-col.win:has(.d-badge.fin) .d-plate { background: #c79bf5; border-color: #fff; box-shadow: 0 0 3cqw #f0abfc, 0 0 7cqw rgba(167,139,250,.75); }
+    #displayView.yume .d-col.win .d-plate::before, #displayView.yume .d-col:has(.d-badge.fin) .d-plate::before { display: none; }
     #displayView.yume .d-col.win .d-score { color: #f472b6; }   /* 勝ち抜けはパステル寄りのピンク */
     #displayView.yume .d-col.lose .d-plate { background: rgba(120,113,150,.35); border-color: rgba(255,255,255,.3); box-shadow: none; }
     #displayView.yume .d-col.lose .d-name, #displayView.yume .d-col.lose .d-aff { color: rgba(255,255,255,.45); -webkit-text-stroke-color: rgba(124,58,237,.35); }
