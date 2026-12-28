@@ -80,11 +80,12 @@
     });
     g.poActive = (g.playoff || []).find(po => { const { left, cand } = poState(g, po); return left > 0 && cand.length > 0; }) || null;
   }
+  const poWord = g => g.rule.poWord || 'プレーオフ';   // 同点のときの決め方の呼び名（500問耐久クイズはサドンデス）
   function poAnswer(g, p, ok) {
     const po = g.poActive;
     if (po.kind === 'win') { if (ok) win(g, p); else po.out.push(p.id); }
     else { if (ok) po.out.push(p.id); else lose(g, p); }
-    g.msg = `プレーオフ：${p.call} ${ok ? (po.kind === 'win' ? '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : '失格')}`;
+    g.msg = `${poWord(g)}：${p.call} ${ok ? (po.kind === 'win' ? g.rule.winWord || '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : '失格')}`;
     poSettle(g);
   }
 
@@ -634,6 +635,8 @@
     usesSlots: false,
     usesAdv: false,
     hasSets: true,
+    poWord: 'サドンデス',   // 優勝が同点のときの呼び名
+    winWord: '優勝',
     redCard: true,   // 管理画面にレッドカード問題の抽選を出す
     defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, sdQ: 3, redCount: 2, gapOut: 7 },
     fields: [
@@ -726,11 +729,11 @@
       if (list.length) {
         const top = list[0].pts, bottom = list[list.length - 1].pts;
         if (this.isFinal(g)) {
-          // 最終セット：残っている全員が完走、最上位が優勝。同点ならプレーオフ
+          // 最終セット：残っている全員が完走、最上位が優勝。同点ならサドンデス
           list.forEach(p => { p.finished = true; });
           const tied = list.filter(p => p.pts === top);
           if (tied.length === 1) { win(g, tied[0]); notes.push(`${tied[0].call} 優勝`); }
-          else { g.playoff = [{ kind: 'win', n: 1, ids: tied.map(p => p.id) }]; notes.push(`優勝をプレーオフ: ${tied.map(p => p.call).join('・')}`); }
+          else { g.playoff = [{ kind: 'win', n: 1, ids: tied.map(p => p.id) }]; notes.push(`優勝決定サドンデス: ${tied.map(p => p.call).join('・')}`); }
           notes.push(`完走 ${list.length}人`);
           g.over = true;
           g.msg = notes.join('　');
@@ -805,7 +808,7 @@
     }),
     header(g) {
       if (g.over && g.players.some(p => p.status === 'win')) return '試合終了';
-      if (g.over) return '試合終了（優勝はプレーオフ）';
+      if (g.over) return '優勝決定サドンデス';
       const per = num(g.cfg.perSet, 50);
       if (g.sd) return `第${g.set + 1}セット 最下位決定サドンデス　第${g.sd.q + 1}問 / ${num(g.cfg.sdQ, 3)}問`;
       // レッドカード問題かどうかは、どの画面にも出さない（セット終了時に発表する）
@@ -1050,7 +1053,7 @@
       p.view = rule.view(g, p);
       p.canAnswer = canAnswer(p);
       // プレーオフの対象者には印をつける
-      if (g.poActive && poState(g, g.poActive).cand.includes(p)) p.view.badges = [...(p.view.badges || []), { text: 'プレーオフ', cls: 'chain' }];
+      if (g.poActive && poState(g, g.poActive).cand.includes(p)) p.view.badges = [...(p.view.badges || []).filter(b => b.cls !== 'fin'), { text: poWord(g), cls: 'chain' }];   // 「完走」の帯は決着してから出す
     });
     g.title = rule.title(cfg);
     g.header = g.qaPending && g.qaHeld ? g.qaHeld : headerNow();
