@@ -91,6 +91,7 @@
     button.danger { color: #b91c1c; border-color: #fca5a5; }
     #redBox { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     #redBox input { width: 4.5em; }
+    #redBox > span:last-child:not(.muted) { flex-basis: 100%; }
     .red-now { color: #fff; background: #dc2626; padding: .15em .6em; border-radius: 6px; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
@@ -1224,15 +1225,15 @@
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
         $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・失格を判定）';
-        // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。結果は管理画面だけに出す
-        $('redBox').style.display = rule.redCard && !g.over ? '' : 'none';
-        if (rule.redCard && !g.over) {
-          const list = g.redQs.length ? g.redQs.map(n => `${n}`).join('・') + '問目' : 'なし';
-          const now = rule.isRed(g) ? '<b class="red-now">この問題はレッドカード問題</b>' : '';
-          $('redBox').innerHTML = rule.isFinal(g) ? '<b class="red-now">最終セットは全問レッドカード問題</b>' : !g.setStarted
+        // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。何問目かは管理画面にも出さず、セットが終わってから表示する
+        const shown = g.redShown ? `<span>第${g.redShown.set + 1}セットのレッドカード問題は <b>${g.redShown.qs.join('・')}問目</b> でした</span>` : '';
+        $('redBox').style.display = rule.redCard && (!g.over || shown) ? '' : 'none';
+        if (rule.redCard) {
+          const n = g.redQs.length;
+          $('redBox').innerHTML = (g.over || g.sd ? '' : rule.isFinal(g) ? '<b class="red-now">最終セットは全問レッドカード問題</b>' : !g.setStarted
             ? `<b>レッドカード問題</b> <input type="number" id="redCount" data-fkey="redCount" min="0" max="${esc(g.cfg.perSet)}" value="${esc(redCountDraft ?? g.cfg.redCount)}" /> 問
-               <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
-            : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
+               <button id="redDrawBtn">抽選</button> <span class="muted">${n ? `${n}問を抽選済み（何問目かはセット終了時に表示）` : 'このセットはまだ抽選していません'}</span>`
+            : `<b>レッドカード問題</b> <span class="muted">${n ? `${n}問（何問目かはセット終了時に表示）` : 'なし'}</span>`) + shown;
         }
         // やるセットの手動選択。選択肢は変わったときだけ作り直す（開いている途中で閉じないように）
         $('setPick').style.display = rule.hasSets ? '' : 'none';

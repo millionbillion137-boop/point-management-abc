@@ -620,6 +620,7 @@
   // 点の到達でスターを獲得した人は、そのセットの残りには参加できない（次のセットから戻る）。
   // 各セットの最下位にイエローカード、決まった枚数で失格。
   // レッドカード問題：セット開始前に数を決めて抽選（何問目かはランダム）。そこで誤答すると即失格。
+  // 何問目だったかは管理画面にも出さず、セットが終わったときに発表する。
   // 最終セットは全問レッドカード問題：誤答でレッドカード（失格）。スターを1つ使って回避できる（持っていれば自動で使う）。
   // さらに最終セットでは、トップと決まった点差がついた人も失格（スターでは防げない）。
   // 最後まで残り、最終セットで最上位になった人が優勝。
@@ -647,15 +648,21 @@
       { k: 'redCount', label: 'レッドカード問題の数（抽選時の初期値）', min: 0 },
       { k: 'gapOut', label: '最終セットで失格になるトップとの点差（0=なし）', min: 0 },
     ],
-    hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。最終セットは全問レッドカード問題で、誤答した人はスターがあれば1つ使ってレッドカードを回避します。トップとの点差による失格は、スターでは防げません。',
+    hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。何問目だったかは、セット終了時に表示します。最終セットは全問レッドカード問題で、誤答した人はスターがあれば1つ使ってレッドカードを回避します。トップとの点差による失格は、スターでは防げません。',
     adjust: [],
     init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.red = false; p.starSet = false; p.correct = 0; p.wrongs = 0; p.finished = false; },
-    setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
+    setup(g) { g.redQs = []; g.redShown = null; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
     // 最下位決定サドンデス中は g.sd = { ids: 残っている候補, q: 終わった問題数, out: 誤答した人, last: 直前の結果, notes: セット終了時の案内 }
     canAnswer(g, p) { return g.sd ? g.sd.ids.includes(p.id) : !p.starSet; },   // スターを獲得した人はそのセットの残りは休み
     isRed(g) { return this.isFinal(g) || g.redQs.includes(g.q); },   // 最終セットは全問
     isFinal: g => g.set >= num(g.cfg.sets, 10) - 1,
     starByPoint: g => g.setPlayers >= num(g.cfg.starMin, 6),
+    // セットが終わったら、何問目がレッドカード問題だったかを発表する。g.redShown = { set, qs } は管理画面に残す
+    revealRed(g) {
+      if (this.isFinal(g) || !g.redQs.length) return [];
+      g.redShown = { set: g.set, qs: g.redQs };
+      return [`レッドカード問題: ${g.redQs.join('・')}問目`];
+    },
     // レッドカード問題の抽選結果 { t:'redDraw', qs:[何問目, ...] }。そのセットの1問目が終わる前だけ受け付ける
     redDraw(g, qs) {
       if (g.over || g.setStarted || this.isFinal(g)) return false;
@@ -702,7 +709,7 @@
         const p = left[0];
         p.finished = this.canCoast(g, p);
         win(g, p); g.over = true;
-        g.msg = [g.msg, `${p.call} 優勝（${p.finished ? '完走' : '完走者なし'}）`].filter(Boolean).join('　');
+        g.msg = [g.msg, `${p.call} 優勝（${p.finished ? '完走' : '完走者なし'}）`, ...this.revealRed(g)].filter(Boolean).join('　');
       }
       if (!left.length) g.over = true;
     },
@@ -715,7 +722,7 @@
     endSet(g) {
       if (g.over || g.sd) return;
       const list = active(g).sort((a, b) => b.pts - a.pts || bySeed(a, b));
-      const notes = [];
+      const notes = this.revealRed(g);
       if (list.length) {
         const top = list[0].pts, bottom = list[list.length - 1].pts;
         if (this.isFinal(g)) {
@@ -801,7 +808,7 @@
       if (g.over) return '試合終了（優勝はプレーオフ）';
       const per = num(g.cfg.perSet, 50);
       if (g.sd) return `第${g.set + 1}セット 最下位決定サドンデス　第${g.sd.q + 1}問 / ${num(g.cfg.sdQ, 3)}問`;
-      // レッドカード問題かどうかは表示画面には出さない（管理画面のボタンで分かる）
+      // レッドカード問題かどうかは、どの画面にも出さない（セット終了時に発表する）
       return `${this.isFinal(g) ? '最終セット' : `第${g.set + 1}セット`}　第${Math.min(g.q, per)}問 / ${per}問`;
     },
   };
