@@ -602,6 +602,7 @@
   // 500問耐久クイズ：決まった問題数×セット数。誰かが押したら正誤に関係なくその問題は終わる（標準の動き）。
   // 正解+1・誤答−1、点数はセットごとにリセット。
   // スター：人数が一定以上なら目標点に達した人、それより少ないならセットの最上位が獲得。
+  // 点の到達でスターを獲得した人は、そのセットの残りには参加できない（次のセットから戻る）。
   // 各セットの最下位にイエローカード、決まった枚数で失格。
   // レッドカード問題：セット開始前に数を決めて抽選（何問目かはランダム）。そこで誤答すると即失格。
   // 最終セットは全問レッドカード問題：誤答でレッドカード（失格）。スターを1つ使って回避できる（持っていれば自動で使う）。
@@ -636,7 +637,7 @@
     init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.red = false; p.starSet = false; p.correct = 0; p.wrongs = 0; p.finished = false; },
     setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
     // 最下位決定サドンデス中は g.sd = { ids: 残っている候補, q: 終わった問題数, out: 誤答した人, last: 直前の結果, notes: セット終了時の案内 }
-    canAnswer(g, p) { return !g.sd || g.sd.ids.includes(p.id); },
+    canAnswer(g, p) { return g.sd ? g.sd.ids.includes(p.id) : !p.starSet; },   // スターを獲得した人はそのセットの残りは休み
     isRed(g) { return this.isFinal(g) || g.redQs.includes(g.q); },   // 最終セットは全問
     isFinal: g => g.set >= num(g.cfg.sets, 10) - 1,
     starByPoint: g => g.setPlayers >= num(g.cfg.starMin, 6),
@@ -769,7 +770,9 @@
       marks: { used: Math.min(p.yellow, num(g.cfg.yellowOut, 2)), max: num(g.cfg.yellowOut, 2), label: 'イエロー', cls: 'yellow' },
       redCard: p.red,
       info: [`正解 ${p.correct}`, `誤答 ${p.wrongs}`],
-      badges: p.finished ? [{ text: '完走', cls: 'fin' }] : g.sd && g.sd.ids.includes(p.id) ? [{ text: 'サドンデス', cls: 'sd' }] : [],
+      badges: p.finished ? [{ text: '完走', cls: 'fin' }] : g.sd && g.sd.ids.includes(p.id) ? [{ text: 'サドンデス', cls: 'sd' }]
+        : p.starSet && p.status === 'active' ? [{ text: 'スター獲得', cls: 'star' }] : [],
+      starred: p.starSet && p.status === 'active',   // 名前だけ薄くし、点数と「スター獲得」の帯・★はそのまま見せる
     }),
     header(g) {
       if (g.over && g.players.some(p => p.status === 'win')) return '試合終了';
