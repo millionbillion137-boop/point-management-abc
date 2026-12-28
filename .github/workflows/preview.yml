@@ -1,0 +1,59 @@
+# 固定のプレビューURL https://preview.point-management-abc.pages.dev を更新する。
+#
+# Cloudflare Pages のプレビューURLはブランチ名で決まるので、作業ブランチが変わるとURLも変わってしまう。
+# そこで「main ＋ 開いているPRすべて」を合わせた内容を、いつも同じ preview ブランチに入れる。
+# preview ブランチは自動で作るものなので、直接コミットしない。
+name: preview
+
+on:
+  push:
+    branches-ignore: [preview]
+  pull_request:
+    types: [opened, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: preview
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    # フォークからのPRは対象にしない
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: main と開いているPRを合わせて preview に入れる
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh api "repos/$REPO/pulls?state=open&base=main&sort=created&direction=asc&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == env.REPO) | [.number, .head.ref] | @tsv' > "$RUNNER_TEMP/prs"
+          failed=''; used='main'
+          while IFS=$'\t' read -r n ref; do
+            if git merge --quiet --no-edit "origin/$ref"; then used="$used #$n"
+            else git merge --abort || true; failed="$failed #$n"; fi
+          done < "$RUNNER_TEMP/prs"
+          # サイトのファイルだけを入れる（ワークフローは自動のトークンでは push できないため）
+          git rm -r --quiet --cached --ignore-unmatch .github
+          tree=$(git write-tree)
+          parent=$(git rev-parse --verify --quiet origin/preview || true)
+          if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+            echo '内容が同じなので更新しません'
+          else
+            commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "プレビュー: $used")
+            git push origin "$commit:refs/heads/preview"
+          fi
+          if [ -n "$failed" ]; then
+            echo "::error::ほかの変更とぶつかるため、プレビューに入らなかったPR:$failed"; exit 1
+          fi

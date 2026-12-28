@@ -49,6 +49,8 @@
     .cfg-grid .sets-table input { width: 4.2em; text-align: center; }
     .progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
+    .progress .now.tight { margin-right: 0; }
+    .set-pick { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
     /* 問題CSV：読み込みボタン・読み上げる問題・「次の問題へ」 */
     .qa-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
@@ -90,6 +92,7 @@
     button.danger { color: #b91c1c; border-color: #fca5a5; }
     #redBox { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     #redBox input { width: 4.5em; }
+    #redBox > span:last-child:not(.muted) { flex-basis: 100%; }
     .red-now { color: #fff; background: #dc2626; padding: .15em .6em; border-radius: 6px; }
     .playoff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px; background: #fffbeb; border-radius: 8px; }
     .timer-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
@@ -112,6 +115,7 @@
     .p-sub .tag.st-lose { background: #6b7280; color: #fff; }
     .p-sub .tag.sd { background: #f97316; color: #fff; }
     .p-sub .tag.reach { background: #e11d48; color: #fff; }
+    .p-sub .tag.fin { background: #16a34a; color: #fff; }
     .ox { flex-shrink: 0; width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
     .ox.o { color: #dc2626; border-color: #fca5a5; }
     .ox.x { color: #2563eb; border-color: #93c5fd; }
@@ -175,7 +179,7 @@
     .d-team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; border-bottom: .4vh solid #4b5878; padding-bottom: .5vh; }
     .d-team-name { font-size: 4.2vh; font-weight: 800; }
     .d-team-res { margin-left: 1vw; font-size: 3vh; padding: .1em .6em; border-radius: 99px; background: #64748b; vertical-align: middle; }
-    .d-team.win .d-team-res { background: #c2410c; }
+    .d-team.win .d-team-res { background: #facc15; color: #14213d; }
     .d-team-score { font-size: 10vh; font-weight: 900; line-height: 1; color: #fde047; font-variant-numeric: tabular-nums; }
     .d-team.lose .d-team-score { color: #6b7280; }
     .d-team-formula { font-size: 2.6vh; color: #cbd5e1; text-align: right; }
@@ -185,8 +189,10 @@
     .d-badge { width: 100%; text-align: center; font-size: min(4.5cqh, 14cqw); font-weight: 900; padding: .15em 0; background: #facc15; color: #422006; }
     .d-badge.rest { background: #60a5fa; color: #0b1a3a; }
     .d-badge.out { background: #64748b; color: #fff; }
-    .d-badge.sd { background: #f97316; color: #fff; }
-    .d-badge.reach { background: #e11d48; color: #fff; }
+    .d-badge.sd { background: #facc15; color: #14213d; }
+    .d-badge.reach { background: #facc15; color: #14213d; }
+    .d-badge.star { font-size: min(6cqh, 17cqw); }
+    .d-badge.fin { background: #151d33; color: #f3e3a0; font-size: min(7cqh, 24cqw); }   /* 完走は遠くからでも読めるよう大きめに */
     .d-scoreplate { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
       background: #0d1220; border: max(2px, .5cqw) solid #2a3350; border-radius: 3cqw; }
     .d-score { font-size: min(16cqh, 52cqw); font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fde047; }
@@ -204,8 +210,11 @@
     .d-col.chain .d-plate { border-color: #facc15; box-shadow: 0 0 3cqw rgba(250,204,21,.6); }
     .d-col.frozen .d-plate { background: linear-gradient(#1e4f86, #12315a); border-color: #60a5fa; }
     .d-col.dim .d-plate, .d-col.dim .d-scoreplate { opacity: .5; }
-    .d-col.win .d-plate { background: linear-gradient(#c2410c, #9a3412); border-color: #fdba74; }
-    .d-col.win .d-score { color: #fff; }
+    .d-col.starred .d-namebox { opacity: .4; }
+    /* シンプルの勝ち抜け・優勝：淡い黄色のプレートにネイビーの名前 */
+    .d-col.win .d-plate { background: #ecd98f; border-color: #f7ecc0; }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-col.win .d-name { color: #14213d; }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-col.win .d-aff { color: #2a3a63; }
     .d-col.lose .d-plate { background: #2a2d33; border-color: #3a3e46; }
     .d-col.lose .d-name, .d-col.lose .d-aff { color: #7b818c; }
     .d-col.lose .d-score { color: #6b7280; }
@@ -254,6 +263,8 @@
     #displayView.yume .d-badge.out { background: linear-gradient(90deg, #cbd5e1, #a5b4fc); color: #334155; }
     #displayView.yume .d-badge.sd { background: linear-gradient(90deg, #fdba74, #f9a8d4); color: #7c2d12; }
     #displayView.yume .d-badge.reach { background: linear-gradient(90deg, #f472b6, #c084fc); color: #fff; box-shadow: 0 0 2cqw #f472b6; }
+    #displayView.yume .d-badge.star { background: #fde68a; color: #7c2d12; }
+    #displayView.yume .d-badge.fin { background: #ddd6fe; color: #6d28d9; }
 
     /* 得点プレート：ぷっくりしたシャボン玉のハート */
     /* ハートは列の幅より少し大きくして、得点を読みやすくする */
@@ -283,8 +294,10 @@
     /* 状態ごとの見た目 */
     #displayView.yume .d-col.chain .d-plate { border-color: #fff7ae; box-shadow: 0 0 4cqw #fde047, 0 0 8cqw rgba(244,114,182,.7), inset 0 0 4cqw rgba(255,255,255,.4); }
     #displayView.yume .d-col.frozen .d-plate { background: linear-gradient(160deg, rgba(186,230,253,.55), rgba(165,180,252,.45)); border-color: #e0f2fe; }
-    #displayView.yume .d-col.win .d-plate { background: linear-gradient(160deg, rgba(253,230,138,.75), rgba(249,168,212,.7)); border-color: #fff;
-      box-shadow: 0 0 4cqw #fde68a, 0 0 9cqw rgba(244,114,182,.8); }
+    /* 優勝（勝ち抜け）と完走の枠はグラデーションにせず一色で塗る */
+    #displayView.yume .d-col:has(.d-badge.fin) .d-plate { background: #7f60b8; box-shadow: 0 0 3cqw rgba(196,181,253,.6); }
+    #displayView.yume .d-col.win .d-plate, #displayView.yume .d-col.win:has(.d-badge.fin) .d-plate { background: #c79bf5; border-color: #fff; box-shadow: 0 0 3cqw #f0abfc, 0 0 7cqw rgba(167,139,250,.75); }
+    #displayView.yume .d-col.win .d-plate::before, #displayView.yume .d-col:has(.d-badge.fin) .d-plate::before { display: none; }
     #displayView.yume .d-col.win .d-score { color: #f472b6; }   /* 勝ち抜けはパステル寄りのピンク */
     #displayView.yume .d-col.lose .d-plate { background: rgba(120,113,150,.35); border-color: rgba(255,255,255,.3); box-shadow: none; }
     #displayView.yume .d-col.lose .d-name, #displayView.yume .d-col.lose .d-aff { color: rgba(255,255,255,.45); -webkit-text-stroke-color: rgba(124,58,237,.35); }
@@ -345,8 +358,10 @@
     #displayView.cyber .d-badge { background: #22d3ee; color: #02131f; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; letter-spacing: .1em; }
     #displayView.cyber .d-badge.rest { background: #60a5fa; }
     #displayView.cyber .d-badge.out { background: #334155; color: #94a3b8; }
-    #displayView.cyber .d-badge.sd { background: #fb923c; }
-    #displayView.cyber .d-badge.reach { background: #f0abfc; color: #3b0764; }
+    #displayView.cyber .d-badge.sd { background: #7dd3fc; }
+    #displayView.cyber .d-badge.reach { background: #cffafe; color: #02131f; }
+    #displayView.cyber .d-badge.star { background: #facc15; letter-spacing: 0; }
+    #displayView.cyber .d-badge.fin { background: #0b5570; color: #ecfeff; }
 
     /* 得点プレート：シアンのホログラム。四隅のブラケットと分割された円形メーター */
     #displayView.cyber .d-scoreplate { position: relative; flex: 0 0 30cqh; border: max(1px, .5cqw) solid rgba(103,232,249,.9); border-radius: 0;
@@ -379,9 +394,12 @@
     #displayView.cyber .d-col.chain { filter: drop-shadow(0 0 1.4cqw #fde047); }
     #displayView.cyber .d-col.chain .d-plate { background: linear-gradient(180deg, #fef08a, #facc15); }
     #displayView.cyber .d-col.frozen .d-plate { background: linear-gradient(180deg, #bfdbfe, #60a5fa); }
-    #displayView.cyber .d-col.win { filter: drop-shadow(0 0 1.4cqw #f0abfc); }
-    #displayView.cyber .d-col.win .d-plate { background: linear-gradient(180deg, #f5d0fe, #e879f9); }
-    #displayView.cyber .d-col.win .d-scoreplate { border-color: #f0abfc; background: linear-gradient(180deg, rgba(232,121,249,.35), rgba(192,38,211,.18)), linear-gradient(#1a0b2e, #12071f); }
+    #displayView.cyber .d-col.win { filter: drop-shadow(0 0 1.6cqw #22d3ee); }
+    #displayView.cyber .d-col.win .d-plate { background: linear-gradient(180deg, #cffafe, #67e8f9); }
+    #displayView.cyber .d-col.win .d-plate::after { background: linear-gradient(180deg, #0c5673, #07304a); }
+    #displayView.cyber .d-col.win .d-aff { color: #a5f3fc; }
+    #displayView.cyber .d-col.win .d-badge.fin { background: #67e8f9; color: #02131f; }
+    #displayView.cyber .d-col.win .d-scoreplate { border-color: #a5f3fc; background: linear-gradient(180deg, #0f6c8a, #083f59); }
     #displayView.cyber .d-col.lose { filter: none; }
     #displayView.cyber .d-col.lose .d-plate { background: #334155; }
     #displayView.cyber .d-col.lose .d-name, #displayView.cyber .d-col.lose .d-aff { color: #64748b; }
@@ -399,7 +417,7 @@
     #displayView.cyber .d-team-score { font-family: "Orbitron", system-ui, sans-serif; color: #67e8f9; }
     #displayView.cyber .d-team-formula { color: #7dd3fc; font-family: "Orbitron", system-ui, sans-serif; }
     #displayView.cyber .d-team-res { background: #334155; border-radius: 0; }
-    #displayView.cyber .d-team.win .d-team-res { background: #e879f9; color: #3b0764; }
+    #displayView.cyber .d-team.win .d-team-res { background: #67e8f9; color: #02131f; }
     /* ================= 表示画面：スチームパンクデザイン ================= */
     #displayView.steam { padding: 0; color: #F2F2F2; background: #1E1E1E;
       font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
@@ -561,11 +579,15 @@
     #displayView.steam .d-top.moved { background: var(--accent); color: #F2F2F2; }
     #displayView.steam .d-badges { position: relative; z-index: 7; }
     #displayView.steam .d-badge { background: #2a2724; color: #d9c491; letter-spacing: .1em; }
-    #displayView.steam .d-badge.chain { background: #F2F2F2; color: #1E1E1E; }
+    #displayView.steam .d-badge.chain { background: #2a2724; color: #ffd75e; }
     #displayView.steam .d-badge.rest { background: var(--slate); color: #F2F2F2; }
     #displayView.steam .d-badge.out { background: #4A4D50; color: var(--muted); }
     #displayView.steam .d-badge.sd { background: #b87333; color: #F2F2F2; }
     #displayView.steam .d-badge.reach { background: var(--accent); color: #F2F2F2; animation: reachPulse 1.4s ease-in-out infinite; }
+    #displayView.steam .d-badge.star { background: #2a2724; color: #ffd75e; letter-spacing: 0; }
+    /* 完走：真鍮のプレートに彫り込んだ黒い刻印（上のふちに影、下のふちに光） */
+    #displayView.steam .d-badge.fin { padding: 0 0 .3em; background: none; color: #14100a; font-weight: 900; -webkit-text-stroke: .035em #14100a;
+      text-shadow: 0 .05em 0 rgba(255,238,185,.85), 0 -.03em .02em rgba(0,0,0,.55); }
     @keyframes reachPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
     /* 得点：黒鉄の凹んだ格納部に、スポーク付きの真鍮の歯車と、噛み合う二つの小歯車 */
@@ -626,8 +648,10 @@
     /* 状態ごとの見た目 */
     #displayView.steam .d-col.chain .d-plate { outline-color: #F2F2F2; }
     #displayView.steam .d-col.reach .d-plate { outline-color: var(--accent); }
-    #displayView.steam .d-col.win .d-plate { outline-color: #F2F2F2; background-color: #d2b574; }
-    #displayView.steam .d-col.win .d-gearbox .d-score { color: #1E1E1E; background: #F2F2F2; font-style: italic; left: 14%; right: 14%; padding: .05em 0; }
+    #displayView.steam .d-col.win .d-plate { outline-color: #ffe9a8; background-color: #d2b574; }
+    #displayView.steam .d-col.win .d-gearbox .d-score { padding: .08em 0; color: transparent; background: linear-gradient(180deg, #fff6cf 0%, #f7d774 30%, #d9a326 52%, #ffe79a 68%, #c08a1e 100%); -webkit-background-clip: text; background-clip: text;   /* 磨いた金の文字 */
+      filter: drop-shadow(0 .5cqw 0 #5a3c0c) drop-shadow(0 1cqw 1cqw #000); }
+    #displayView.steam .d-col.win .d-gearbox .d-score.txt { font-size: 21cqw; }
     #displayView.steam .d-col.win .d-gearbox .d-score.in-up, #displayView.steam .d-col.win .d-gearbox .d-score.reveal { animation: winIn 1s cubic-bezier(.2,.9,.3,1) var(--ndel) both; }
     @keyframes winIn { 0% { transform: translateY(-50%) scale(0) rotate(-28deg); opacity: 0; } 34% { transform: translateY(-50%) scale(2.2) rotate(6deg); opacity: 1; }
       52% { transform: translateY(-50%) scale(.85) rotate(-2deg); } 72% { transform: translateY(-50%) scale(1.2); } 100% { transform: translateY(-50%) scale(1) rotate(0); } }
@@ -663,7 +687,7 @@
     #displayView.steam .d-team-score { color: #F2F2F2; }
     #displayView.steam .d-team-formula { color: var(--muted); }
     #displayView.steam .d-team-res { background: #4A4D50; border-radius: 0; }
-    #displayView.steam .d-team.win .d-team-res { background: var(--accent); }
+    #displayView.steam .d-team.win .d-team-res { background: #2a2724; color: #ffd75e; box-shadow: inset 0 0 0 .2vh #d4af37; }
     /* 問題文と正解（問題CSV）：「第◯問」の右の空きに置く。答えは最後の行の右端、入らなければ次の行の右端 */
     .d-qa { position: absolute; z-index: 3; display: none; overflow: hidden; line-height: 1.45; text-align: left; overflow-wrap: anywhere;
       padding: .7vh 1.2vw; border-radius: .8vh; background: rgba(13,18,32,.82); border: 1px solid #4b5878; color: #fff; font-weight: 700; }
@@ -690,6 +714,57 @@
     #displayView .d-scoreplate.bigcards .d-marks.yellow span { width: min(7cqh, 24cqw); height: min(10.5cqh, 36cqw); }
     #displayView.yume .d-scoreplate.bigcards .d-marks.yellow span { width: min(6cqh, 28cqw); height: min(9cqh, 42cqw); }
     #displayView.yume .d-scoreplate.bigcards .d-score { font-size: min(3.4cqh, 13cqw); }
+    /* ===== 得点の位置をそろえる（Simple / Cyber / Steampunk。Yumekawa はハートの中で同じことをしている） =====
+       得点プレートを「星の段・得点・式やカードの段」の3段に分け、段の高さを中身に関係なく固定する。
+       星やカードが付いても消えても、得点と枠は動かない。段の高さはルールごと（data-rule）に決め、参加者ごとには変えない */
+    #displayView:not(.yume) .d-scoreplate { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; gap: 0; }
+    #displayView:not(.yume) .d-pre, #displayView:not(.yume) .d-post { display: flex; flex-direction: column; align-items: center; grid-column: 1; min-width: 0; }
+    #displayView:not(.yume) .d-pre { grid-row: 1; align-self: end; }
+    #displayView:not(.yume) .d-post { grid-row: 3; align-self: start; gap: .5cqh; }
+    #displayView:not(.yume):not(.steam) .d-score { grid-row: 2; grid-column: 1; }
+    #displayView:not(.yume) .d-sub { line-height: 1.15; }
+    /* 印と星は枠の幅に収める（--n は1段の個数。印は7個以上なら2段に分ける） */
+    #displayView:not(.yume) .d-marks, #displayView:not(.yume) .d-stars { flex-wrap: nowrap; margin: 0; }
+    #displayView:not(.yume) .d-marks:not(.yellow) { --s: min(var(--mh, 3.4cqh), var(--mw, 13cqw), calc(90cqw / var(--n) - 1.4cqw)); gap: 1.4cqw; }
+    #displayView:not(.yume):not(.cyber) .d-marks:not(.yellow) span { width: var(--s); height: var(--s); }
+    #displayView:not(.yume) .d-marks.many { display: grid; grid-template-columns: repeat(var(--n), auto); --mh: 2.6cqh; --mw: 9cqw; }
+    #displayView.cyber .d-marks:not(.yellow) span { width: min(5cqh, 12cqw, calc(90cqw / var(--n) - 1.4cqw)); }
+    #displayView:not(.yume) .d-stars { gap: 1cqw; }
+    #displayView:not(.yume) .d-stars span { font-size: min(4.5cqh, 16cqw, calc(90cqw / var(--n) - 1cqw)); }
+    /* Simple：下の段に収まる大きさにする */
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-score:not(.len3):not(.txt) { font-size: min(14cqh, 50cqw); }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-marks.yellow span { width: min(4.6cqh, 18cqw); height: min(6.9cqh, 27cqw); }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-scoreplate.bigcards .d-marks.yellow span { width: min(7cqh, 24cqw); height: min(10.5cqh, 36cqw); }
+    /* N by N は大きな式と誤答の印の両方が入るので、得点プレートを高くする */
+    #displayView[data-rule="nbyn"]:not(.yume):not(.cyber):not(.steam) .d-plate { flex-basis: 60cqh; }
+    #displayView[data-rule="nbyn"]:not(.yume):not(.cyber):not(.steam) .d-sub.big { font-size: min(7cqh, 27cqw); }
+    #displayView[data-rule="nbyn"]:not(.yume):not(.cyber):not(.steam) .d-marks { --mh: 2.8cqh; }
+    #displayView[data-rule="swedish"]:not(.yume):not(.cyber):not(.steam) .d-plate { flex-basis: 63cqh; }
+    #displayView.cyber[data-rule="nbyn"] .d-scoreplate { flex-basis: 36cqh; }
+    #displayView.cyber[data-rule="swedish"] .d-scoreplate { flex-basis: 34cqh; }
+    /* 失格した人は点数がないので、LOSE とカードをまとめて真ん中に置く */
+    #displayView:not(.yume):not(.steam) .d-scoreplate.bigcards { display: flex; gap: .8cqh; }
+    #displayView:not(.yume):not(.steam) .d-scoreplate.bigcards .d-pre { display: none; }
+    #displayView:not(.yume):not(.steam) .d-scoreplate.bigcards .d-post { align-self: center; }
+    /* Steampunk：歯車の上下の段を固定の高さにする */
+    #displayView.steam .d-scoreplate { --pre: 0px; --post: min(5cqh, 22cqw); min-height: 0; grid-template-rows: var(--pre) auto var(--post); row-gap: .6cqh; }
+    #displayView.steam .d-gearbox { grid-row: 2; grid-column: 1; }
+    #displayView.steam .d-pre { align-self: center; }
+    #displayView.steam .d-post { height: var(--post); justify-content: center; }
+    #displayView.steam .d-marks { --mh: 5cqh; --mw: 22cqw; }
+    #displayView.steam .d-marks.many { --mh: 3.4cqh; --mw: 12cqw; }
+    #displayView.steam[data-rule="triple7"] .d-scoreplate { --pre: min(4.5cqh, 16cqw); }
+    #displayView.steam[data-rule="endurance"] .d-scoreplate { --pre: min(4.5cqh, 16cqw); --post: min(9.5cqh, 32cqw); }
+    #displayView.steam[data-rule="nbyn"] .d-scoreplate { --post: calc(min(8cqh, 27cqw) * 1.15 + min(5cqh, 14cqw) + .5cqh); }
+    #displayView.steam[data-rule="swedish"] .d-scoreplate { --post: calc(min(3.6cqh, 13cqw) * 1.15 + min(6.8cqh, 24cqw) + 1.4cqw + .5cqh); }
+    #displayView.steam .d-marks.yellow span { width: min(5cqh, 18cqw); height: min(7.5cqh, 27cqw); }
+    #displayView.steam .d-scoreplate.bigcards .d-marks.yellow span { width: min(6.3cqh, 21.3cqw); height: min(9.5cqh, 32cqw); }
+    /* LOSE の文字の大きさ。カードを出すときも遠くから読めるようにする */
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-score.losetxt { font-size: min(11cqh, 35cqw); }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-scoreplate.bigcards .d-score.losetxt { font-size: min(8cqh, 27cqw); }
+    #displayView.yume .d-col .d-score.losetxt { font-size: min(8.4cqh, 31cqw); }
+    #displayView.yume .d-col .d-scoreplate.bigcards .d-score.losetxt { font-size: min(7cqh, 26cqw); }
+    #displayView.steam .d-score.losetxt { visibility: hidden; }   /* 下りてきた扉に LOSE と出るので、歯車には出さない */
     /* 管理画面へ戻るボタン：どのデザインでも一番手前に。ふだんは控えめに、マウスが近づくと濃くなる */
     #exitDisplayBtn { position: fixed; right: 1.2vw; bottom: 1.2vh; z-index: 100; opacity: .45; transition: opacity .25s, transform .25s;
       background: #fff; color: #111; border: 2px solid #111; border-radius: 999px; padding: .5em 1.2em; font-weight: 800; font-size: max(14px, 1.6vh);
@@ -723,6 +798,7 @@
     body.dark .p-sub .tag.st-win { background: #e11d48; color: #fff; }
     body.dark .p-sub .tag.st-lose { background: #4b5563; color: #fff; }
     body.dark .p-sub .tag.sd { background: #c2410c; color: #fff; }
+    body.dark .p-sub .tag.fin { background: #15803d; color: #fff; }
     body.dark #exitDisplayBtn { background: #fff; color: #111; }
     @media (max-width: 480px) {
       .ox { width: 2.5em; height: 2.5em; font-size: 1.1rem; }
@@ -766,6 +842,7 @@
     <div class="panel">
       <div class="progress">
         <span class="now" id="nowLabel"></span>
+        <label id="setPick" class="set-pick" style="display:none"><select id="setSelect" aria-label="セットを選ぶ"></select></label>
         <button id="thruBtn">スルー</button>
         <button id="startBtn" style="display:none"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
@@ -822,10 +899,10 @@
           </label>
           <label>表示画面のデザイン
             <select id="themeSelect">
-              <option value="simple">シンプル</option>
-              <option value="yume">ゆめかわ</option>
-              <option value="cyber">サイバー</option>
-              <option value="steam">スチームパンク</option>
+              <option value="simple">Simple</option>
+              <option value="yume">Yumekawa</option>
+              <option value="cyber">Cyber</option>
+              <option value="steam">Steampunk</option>
             </select>
           </label>
         </div>
@@ -1085,14 +1162,14 @@
       if (sel) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} }
     }
 
-    const statusTag = p => p.status === 'win' ? `<span class="tag st-win">勝ち抜け${p.order}</span>`
+    const statusTag = p => p.status === 'win' ? `<span class="tag st-win">${game.ruleKey === 'endurance' ? '優勝' : `勝ち抜け${p.order}`}</span>`
       : p.status === 'lose' ? '<span class="tag st-lose">失格</span>' : '';
     function subText(p) {
       const v = p.view;
       const parts = [];
       [...(v.sub || []), ...(v.info || [])].forEach(s => parts.push(esc(s)));   // info は管理画面だけ
       if (v.marks) parts.push(`${v.marks.label || (game.ruleKey === 'swedish' ? '×' : '誤答')} ${v.marks.used}/${v.marks.max}`);
-      if (v.stars) parts.push(`セット ${v.stars.got}`);
+      if (v.stars) parts.push(`${game.ruleKey === 'endurance' ? 'スター' : 'セット'} ${v.stars.got}`);
       (v.badges || []).forEach(b => parts.push(`<span class="tag ${esc(b.cls)}">${esc(b.text)}</span>`));
       return parts.join('　') + ' ' + statusTag(p);
     }
@@ -1166,7 +1243,7 @@
 
         // 進行
         $('ruleTitle').textContent = state.title ? `${state.title}（${g.title}）` : g.title;
-        $('nowLabel').textContent = g.poActive ? `${g.header}　（プレーオフ中）` : g.over ? `${g.header}　（終了）` : g.header;
+        $('nowLabel').textContent = g.poActive ? (rule.poWord ? g.header : `${g.header}　（プレーオフ中）`) : g.over ? `${g.header}　（終了）` : g.header;
         $('msgLabel').textContent = g.msg || '';
         // 問題CSV：読む問題を出し、判定のあとは答えを見せたまま「次の問題へ」を待つ
         const qa = state.qa && state.qa.list && state.qa.list.length ? state.qa : null;
@@ -1202,24 +1279,35 @@
           const left = po.ids.map(id => g.byId[id]).filter(p => p && p.status === 'active' && !out.includes(p.id));
           const done = po.ids.filter(id => g.byId[id] && g.byId[id].status === po.kind).length;
           if (!left.length || done >= po.n) return '';
-          const word = po.kind === 'win' ? '勝ち抜け' : '失格';
+          const word = po.kind === 'win' ? rule.winWord || '勝ち抜け' : '失格';
           const now = g.poActive === po;
-          const how = po.kind === 'win' ? '正解で勝ち抜け・誤答で敗退' : '正解で残留・誤答で失格';
-          return `<div class="playoff${now ? ' now' : ''}"><b>${po.kind === 'win' ? '勝ち抜け' : '脱落'}プレーオフ（残り${po.n - done}枠）</b>
+          const how = po.kind === 'win' ? `正解で${word}・誤答で敗退` : '正解で残留・誤答で失格';
+          return `<div class="playoff${now ? ' now' : ''}"><b>${rule.poWord ? `優勝決定${rule.poWord}` : `${po.kind === 'win' ? '勝ち抜け' : '脱落'}プレーオフ（残り${po.n - done}枠）`}</b>
             <span class="muted">${now ? `対象者だけ○×を押せます（${how}）` : 'この前のプレーオフのあとに行います'}</span>
             ${left.map(p => `<button data-po="${esc(p.id)}" data-s="${po.kind}">${esc(p.call)} を${word}に</button>`).join('')}</div>`;
         }).join('');
         $('setBtn').style.display = rule.hasSets ? '' : 'none';
         $('setBtn').textContent = g.ruleKey === 'triple7' ? '次のセットへ' : g.ruleKey === 'endurance' ? 'セット終了' : 'セット終了（勝ち抜け・失格を判定）';
-        // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。結果は管理画面だけに出す
-        $('redBox').style.display = rule.redCard && !g.over ? '' : 'none';
-        if (rule.redCard && !g.over) {
-          const list = g.redQs.length ? g.redQs.map(n => `${n}`).join('・') + '問目' : 'なし';
-          const now = rule.isRed(g) ? '<b class="red-now">この問題はレッドカード問題</b>' : '';
-          $('redBox').innerHTML = !g.setStarted
+        // レッドカード問題（500問耐久クイズ）：セット開始前に数を決めて抽選。何問目かは管理画面にも出さず、セットが終わってから表示する
+        const shown = g.redShown ? `<span>第${g.redShown.set + 1}セットのレッドカード問題は <b>${g.redShown.qs.join('・')}問目</b> でした</span>` : '';
+        $('redBox').style.display = rule.redCard && (!g.over || shown) ? '' : 'none';
+        if (rule.redCard) {
+          const n = g.redQs.length;
+          $('redBox').innerHTML = (g.over || g.sd ? '' : rule.isFinal(g) ? '<b class="red-now">最終セットは全問レッドカード問題</b>' : !g.setStarted
             ? `<b>レッドカード問題</b> <input type="number" id="redCount" data-fkey="redCount" min="0" max="${esc(g.cfg.perSet)}" value="${esc(redCountDraft ?? g.cfg.redCount)}" /> 問
-               <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
-            : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
+               <button id="redDrawBtn">抽選</button> <span class="muted">${n ? `${n}問を抽選済み（何問目かはセット終了時に表示）` : 'このセットはまだ抽選していません'}</span>`
+            : `<b>レッドカード問題</b> <span class="muted">${n ? `${n}問（何問目かはセット終了時に表示）` : 'なし'}</span>`) + shown;
+        }
+        // やるセットの手動選択。選択肢は変わったときだけ作り直す（開いている途中で閉じないように）
+        $('setPick').style.display = rule.hasSets ? '' : 'none';
+        $('nowLabel').classList.toggle('tight', !!rule.hasSets);   // 選択欄は「第◯セット」のすぐ右に置く
+        if (rule.hasSets) {
+          const n = rule.setCount(g), sel = $('setSelect');
+          const opts = (g.over ? '<option value="">終了</option>' : '') + Array.from({ length: n }, (_, i) =>
+            `<option value="${i}">${g.ruleKey === 'endurance' && i === n - 1 ? '最終セット' : `第${i + 1}セット`}</option>`).join('');
+          if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
+          sel.value = g.over ? '' : String(g.set);
+          sel.disabled = !rule.canSelectSet(g);
         }
         $('setBtn').disabled = g.over || !!g.sd || !!g.poActive;   // サドンデス中・プレーオフ中はセット終了を押せない
         const timeRace = g.ruleKey === 'ninehundred';
@@ -1374,9 +1462,10 @@
       $('displayView').classList.toggle('yume', theme === 'yume');
       $('displayView').classList.toggle('cyber', theme === 'cyber');
       $('displayView').classList.toggle('steam', theme === 'steam');
+      $('displayView').dataset.rule = game.ruleKey;   // 得点プレートの段の高さをルールごとに決めるため
       const g = game;
       $('dTitle').textContent = state.title || g.title;
-      $('dNow').textContent = g.poActive ? 'プレーオフ' : g.ruleKey === 'triple7' ? g.header
+      $('dNow').textContent = g.poActive ? (g.rule.poWord ? g.header : 'プレーオフ') : g.ruleKey === 'triple7' ? g.header
         : g.ruleKey === 'ninehundred' ? g.header.replace('（開始前）', '')   // 「開始前」は管理画面だけに出す
         : (g.over ? '終了' : g.header);
       $('dMsg').textContent = toLose(g.msg || '', g);   // 表示画面では「失格」を「LOSE」と出す
@@ -1498,9 +1587,9 @@
         const g = game;
         const v = p.view;
         const aff = (state.players[i] && state.players[i].aff) || '';
-        const cls = [g.rule.teams ? '' : p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
-        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''} ${esc(v.marks.cls || '')}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}${v.redCard ? '<span class="red"></span>' : ''}</div>` : '';
-        const stars = v.stars ? `<div class="d-stars">${Array.from({ length: v.stars.max }, (_, k) => `<span class="${k < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
+        const cls = [g.rule.teams ? '' : p.status, v.frozen ? 'frozen' : '', v.dim ? 'dim' : '', v.starred ? 'starred' : '', (v.badges || []).some(b => b.cls === 'chain') ? 'chain' : ''].join(' ');
+        const marks = v.marks ? `<div class="d-marks ${v.marks.max > 6 ? 'many' : ''} ${esc(v.marks.cls || '')}" style="--n:${v.marks.max > 6 ? Math.ceil(v.marks.max / 2) : v.marks.max}">${Array.from({ length: v.marks.max }, (_, k) => `<span class="${k < v.marks.used ? 'on' : ''}"></span>`).join('')}${v.redCard ? '<span class="red"></span>' : ''}</div>` : '';
+        const stars = v.stars ? `<div class="d-stars" style="--n:${v.stars.max}">${Array.from({ length: v.stars.max }, (_, k) => `<span class="${k < v.stars.got ? 'on' : ''}">★</span>`).join('')}</div>` : '';
         const badges = `<div class="d-badges">${(v.badges || []).map(b => `<span class="d-badge ${esc(b.cls)}">${esc(toLose(b.text, g))}</span>`).join('')}</div>`;
         // 文字数に合わせて、名前プレートに収まる大きさにする
         // 名前は1人か2人。2人のときは縦書きの列を2本並べる
@@ -1512,7 +1601,7 @@
         const affLen = Math.max(vlen(aff), 5);
         const affSize = `min(${20 / (opts.k || 1)}cqw, ${56 / affLen}cqh)`;
         const scoreText = g.rule.teams ? v.main
-          : p.status === 'win' ? (g.ruleKey === 'triple7' ? '優勝' : ordinal(p.order))
+          : p.status === 'win' ? (g.ruleKey === 'triple7' || g.ruleKey === 'endurance' ? '優勝' : ordinal(p.order))
           : p.status === 'lose' ? 'LOSE' : g.running ? '' : v.main;   // タイムレースのセット中は点数を隠す
         const st = String(scoreText);
         const scoreCls = (!/^-?\d+$/.test(st) ? 'txt' : st.length >= 3 ? 'len3' : '') + (st === 'LOSE' ? ' losetxt' : '');   // 文字や3桁は小さめにする
@@ -1784,6 +1873,17 @@
       state.timer.endsAt = null; state.timer.leftMs = null;
       addEvent({ t: 'set' });
     };
+    // やるセットを選ぶ（飛ばす・戻る）。途中のセットは判定せずに離れるので確認する
+    $('setSelect').addEventListener('change', e => {
+      const v = e.target.value, rule = game.rule;
+      if (v === '') return;
+      const keep = { ninehundred: 'ここまでの点数は残り、勝ち抜け・失格の判定はしません。',
+        triple7: 'このセットの正解・誤答は消えます（獲得したセットは残ります）。',
+        endurance: 'このセットの点数と抽選は消え、スター・イエローカードの判定はしません（獲得済みのスターとカードは残ります）。' }[game.ruleKey];
+      if (rule.setBusy(game) && !confirm(`第${game.set + 1}セットの途中です。第${Number(v) + 1}セットに移りますか？\n${keep}`)) { render(); return; }
+      state.timer.endsAt = null; state.timer.leftMs = null;
+      addEvent({ t: 'goto', set: Number(v) });
+    });
     $('timeUpBtn').onclick = () => {
       if (!confirm('ここで終了して、残りの勝ち抜けを判定基準で決めますか？')) return;
       state.timer.leftMs = 0; state.timer.endsAt = null;

@@ -80,11 +80,12 @@
     });
     g.poActive = (g.playoff || []).find(po => { const { left, cand } = poState(g, po); return left > 0 && cand.length > 0; }) || null;
   }
+  const poWord = g => g.rule.poWord || 'プレーオフ';   // 同点のときの決め方の呼び名（500問耐久クイズはサドンデス）
   function poAnswer(g, p, ok) {
     const po = g.poActive;
     if (po.kind === 'win') { if (ok) win(g, p); else po.out.push(p.id); }
     else { if (ok) po.out.push(p.id); else lose(g, p); }
-    g.msg = `プレーオフ：${p.call} ${ok ? (po.kind === 'win' ? '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : '失格')}`;
+    g.msg = `${poWord(g)}：${p.call} ${ok ? (po.kind === 'win' ? g.rule.winWord || '勝ち抜け' : '残留') : (po.kind === 'win' ? '敗退' : '失格')}`;
     poSettle(g);
   }
 
@@ -401,6 +402,7 @@
     usesAdv: true,
     adjust: [['pts', 'ポイント']],
     init: (p) => { p.pts = p.adv; p.wrongs = 0; },
+    setup(g) { g.setsDone = []; },   // 終えたセット
     setCount: g => (Array.isArray(g.cfg.sets) && g.cfg.sets.length) || 3,
     correct(g, p) { p.pts += num(nhSet(g).o, 1); },
     wrong(g, p) { p.pts -= Math.abs(num(nhSet(g).x, 1)); p.wrongs++; },
@@ -432,9 +434,15 @@
       const rest = list.filter(p => p.status === 'active').reverse();   // 下位から
       pick(rest, Math.min(num(s.lose, 2), rest.length), '失格', p => lose(g, p));
       g.msg = notes.join(' / ');
-      g.set++;
-      if (g.set >= this.setCount(g)) g.over = true;
+      // 次は、これより後のまだやっていないセットへ。なければ終了（セットを手動で選ぶと順番どおりとは限らない）
+      g.setsDone.push(g.set);
+      do g.set++; while (g.setsDone.includes(g.set));
+      if (g.set >= this.setCount(g)) { g.set = this.setCount(g); g.over = true; }
     },
+    // セットの手動選択：点数はそのまま。全セット終了後も、残っている人がいれば選び直して続けられる
+    canSelectSet: g => !g.poActive && active(g).length > 0,
+    setBusy: g => g.running,
+    selectSet(g) { g.running = false; g.over = false; g.playoff = []; },
     compare: (a, b) => b.pts - a.pts || bySeed(a, b),
     view: (g, p) => ({ main: p.pts }),
     header(g) {
@@ -484,6 +492,14 @@
     endSet(g) {
       if (g.over) return;
       g.set++;
+      this.selectSet(g);
+    },
+    // 優勝が決まるまでに最大でかかるセット数（獲得者なしのセットで超えたら、今のセットまで）
+    setCount: g => Math.max(g.set + 1, g.players.length * (num(g.cfg.setsToWin, 3) - 1) + 1),
+    // セットの手動選択：獲得セット数はそのまま、セット内の正解・誤答は最初から
+    canSelectSet: g => !g.over,
+    setBusy: g => !g.setDone && g.players.some(p => p.correct || p.wrongs),
+    selectSet(g) {
       g.setDone = false;
       g.msg = '';
       g.players.forEach(p => { p.correct = 0; p.wrongs = 0; p.setOut = false; });
@@ -602,10 +618,15 @@
   // 500問耐久クイズ：決まった問題数×セット数。誰かが押したら正誤に関係なくその問題は終わる（標準の動き）。
   // 正解+1・誤答−1、点数はセットごとにリセット。
   // スター：人数が一定以上なら目標点に達した人、それより少ないならセットの最上位が獲得。
+  // 点の到達でスターを獲得した人は、そのセットの残りには参加できない（次のセットから戻る）。
   // 各セットの最下位にイエローカード、決まった枚数で失格。
   // レッドカード問題：セット開始前に数を決めて抽選（何問目かはランダム）。そこで誤答すると即失格。
-  // 最終セットは誤答でレッドカード（失格）。スターを1つ使って回避できる（持っていれば自動で使う）。
+  // 何問目だったかは管理画面にも出さず、セットが終わったときに発表する。
+  // 最終セットは全問レッドカード問題：誤答でレッドカード（失格）。スターを1つ使って回避できる（持っていれば自動で使う）。
+  // さらに最終セットでは、トップと決まった点差がついた人も失格（スターでは防げない）。
   // 最後まで残り、最終セットで最上位になった人が優勝。
+  // 完走：失格せずに最終問題まで残った人全員。途中で残り1人になったときは、
+  // その後1問も押さなくても（＝毎セット最下位でイエローカードをもらい続けても）最後まで残れるなら完走。
   RULES.endurance = {
     group: 'other',
     players: 10,
@@ -614,8 +635,10 @@
     usesSlots: false,
     usesAdv: false,
     hasSets: true,
+    poWord: 'サドンデス',   // 優勝が同点のときの呼び名
+    winWord: '優勝',
     redCard: true,   // 管理画面にレッドカード問題の抽選を出す
-    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, sdQ: 3, redCount: 2 },
+    defaults: { perSet: 50, sets: 10, plus: 1, minus: 1, starPoint: 10, starMin: 6, yellowOut: 2, sdQ: 3, redCount: 2, gapOut: 7 },
     fields: [
       { k: 'perSet', label: '1セットの問題数', min: 1 },
       { k: 'sets', label: 'セット数（最後が最終セット）', min: 1 },
@@ -626,19 +649,26 @@
       { k: 'yellowOut', label: '失格になるイエローカードの枚数', min: 1 },
       { k: 'sdQ', label: '最下位決定サドンデスの問題数', min: 1 },
       { k: 'redCount', label: 'レッドカード問題の数（抽選時の初期値）', min: 0 },
+      { k: 'gapOut', label: '最終セットで失格になるトップとの点差（0=なし）', min: 0 },
     ],
-    hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。最終セットで誤答した人は、スターがあれば1つ使ってレッドカードを回避します。',
+    hint: () => 'レッドカード問題は、各セットの開始前に管理画面で数を決めて抽選します（何問目かはランダム）。何問目だったかは、セット終了時に表示します。最終セットは全問レッドカード問題で、誤答した人はスターがあれば1つ使ってレッドカードを回避します。トップとの点差による失格は、スターでは防げません。',
     adjust: [],
-    init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.red = false; p.starSet = false; p.correct = 0; p.wrongs = 0; },
-    setup(g) { g.redQs = []; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
+    init: (p) => { p.pts = 0; p.stars = 0; p.yellow = 0; p.red = false; p.starSet = false; p.correct = 0; p.wrongs = 0; p.finished = false; },
+    setup(g) { g.redQs = []; g.redShown = null; g.setStarted = false; g.setPlayers = active(g).length; g.sd = null; },
     // 最下位決定サドンデス中は g.sd = { ids: 残っている候補, q: 終わった問題数, out: 誤答した人, last: 直前の結果, notes: セット終了時の案内 }
-    canAnswer(g, p) { return !g.sd || g.sd.ids.includes(p.id); },
-    isRed: g => g.redQs.includes(g.q),
+    canAnswer(g, p) { return g.sd ? g.sd.ids.includes(p.id) : !p.starSet; },   // スターを獲得した人はそのセットの残りは休み
+    isRed(g) { return this.isFinal(g) || g.redQs.includes(g.q); },   // 最終セットは全問
     isFinal: g => g.set >= num(g.cfg.sets, 10) - 1,
     starByPoint: g => g.setPlayers >= num(g.cfg.starMin, 6),
+    // セットが終わったら、何問目がレッドカード問題だったかを発表する。g.redShown = { set, qs } は管理画面に残す
+    revealRed(g) {
+      if (this.isFinal(g) || !g.redQs.length) return [];
+      g.redShown = { set: g.set, qs: g.redQs };
+      return [`レッドカード問題: ${g.redQs.join('・')}問目`];
+    },
     // レッドカード問題の抽選結果 { t:'redDraw', qs:[何問目, ...] }。そのセットの1問目が終わる前だけ受け付ける
     redDraw(g, qs) {
-      if (g.over || g.setStarted) return false;
+      if (g.over || g.setStarted || this.isFinal(g)) return false;
       const per = num(g.cfg.perSet, 50);
       g.redQs = [...new Set((qs || []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= per))].sort((a, b) => a - b);
       return true;
@@ -650,22 +680,40 @@
       if (!this.isFinal(g) && this.starByPoint(g) && !p.starSet && p.pts >= num(g.cfg.starPoint, 10)) {
         p.stars++; p.starSet = true; g.msg = `${p.call} がスター獲得`;
       }
+      this.checkGap(g);
+      this.checkLast(g);
     },
     wrong(g, p) {
       if (g.sd) { g.sd.out = [p.id]; g.sd.last = `${p.call} 誤答`; return; }
       g.msg = ''; g.setStarted = true;
       p.pts -= num(g.cfg.minus, 1); p.wrongs++;
-      if (this.isRed(g)) { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード問題で誤答 → 失格`; }
-      else if (this.isFinal(g)) {
-        if (p.stars > 0) { p.stars--; g.msg = `${p.call} スターを使ってレッドカードを回避`; }
-        else { lose(g, p); p.red = true; g.msg = `${p.call} レッドカード → 失格`; }
-      }
+      if (this.isFinal(g) && p.stars > 0) { p.stars--; g.msg = `${p.call} スターを使ってレッドカードを回避`; }
+      else if (this.isRed(g)) { lose(g, p); p.red = true; g.msg = `${p.call} ${this.isFinal(g) ? 'レッドカード' : 'レッドカード問題で誤答'} → 失格`; }
+      this.checkGap(g);
       this.checkLast(g);
     },
+    // 最終セット：残っている人の中のトップと決まった点差がついた人は失格
+    checkGap(g) {
+      const gap = num(g.cfg.gapOut, 7);
+      if (!this.isFinal(g) || gap <= 0) return;
+      const left = active(g);
+      const top = Math.max(...left.map(p => p.pts));
+      const out = left.filter(p => top - p.pts >= gap).sort((a, b) => a.pts - b.pts || b.seed - a.seed);
+      if (!out.length) return;
+      out.forEach(p => lose(g, p));
+      g.msg = [g.msg, `${out.map(p => p.call).join('・')} トップと${gap}点差 → 失格`].filter(Boolean).join('　');
+    },
+    // 残り1人が、この先1問も押さなくても最終問題まで残れるか。最終セット以外は、今のセットも含めて1セットに1枚イエローカードをもらう
+    canCoast: (g, p) => p.yellow + (num(g.cfg.sets, 10) - 1 - g.set) < num(g.cfg.yellowOut, 2),
     // 残りが1人になったらその人が優勝
     checkLast(g) {
       const left = active(g);
-      if (!g.over && left.length === 1 && g.players.length > 1) { win(g, left[0]); g.over = true; g.msg = `${left[0].call} 優勝`; }
+      if (!g.over && left.length === 1 && g.players.length > 1) {
+        const p = left[0];
+        p.finished = this.canCoast(g, p);
+        win(g, p); g.over = true;
+        g.msg = [g.msg, `${p.call} 優勝（${p.finished ? '完走' : '完走者なし'}）`, ...this.revealRed(g)].filter(Boolean).join('　');
+      }
       if (!left.length) g.over = true;
     },
     check() {},
@@ -677,14 +725,16 @@
     endSet(g) {
       if (g.over || g.sd) return;
       const list = active(g).sort((a, b) => b.pts - a.pts || bySeed(a, b));
-      const notes = [];
+      const notes = this.revealRed(g);
       if (list.length) {
         const top = list[0].pts, bottom = list[list.length - 1].pts;
         if (this.isFinal(g)) {
-          // 最終セット：最上位が優勝。同点ならプレーオフ
+          // 最終セット：残っている全員が完走、最上位が優勝。同点ならサドンデス
+          list.forEach(p => { p.finished = true; });
           const tied = list.filter(p => p.pts === top);
           if (tied.length === 1) { win(g, tied[0]); notes.push(`${tied[0].call} 優勝`); }
-          else { g.playoff = [{ kind: 'win', n: 1, ids: tied.map(p => p.id) }]; notes.push(`優勝をプレーオフ: ${tied.map(p => p.call).join('・')}`); }
+          else { g.playoff = [{ kind: 'win', n: 1, ids: tied.map(p => p.id) }]; notes.push(`優勝決定サドンデス: ${tied.map(p => p.call).join('・')}`); }
+          notes.push(`完走 ${list.length}人`);
           g.over = true;
           g.msg = notes.join('　');
           return;
@@ -731,12 +781,19 @@
     nextSet(g, notes) {
       g.msg = `第${g.set + 1}セット終了　` + notes.join('　');
       g.set++;
+      this.selectSet(g);
+      this.checkLast(g);
+    },
+    setCount: g => num(g.cfg.sets, 10),
+    // セットの手動選択：スター・カードはそのまま、点数・問題番号・レッドカード問題の抽選は最初から
+    canSelectSet: g => !g.over && !g.sd,
+    setBusy: g => g.setStarted || g.redQs.length > 0,
+    selectSet(g) {
       g.q = 1;
       g.redQs = [];
       g.setStarted = false;
       g.setPlayers = active(g).length;
       g.players.forEach(p => { p.pts = 0; p.starSet = false; });
-      this.checkLast(g);
     },
     compare: (a, b) => b.pts - a.pts || b.stars - a.stars || bySeed(a, b),
     view: (g, p) => ({
@@ -745,14 +802,16 @@
       marks: { used: Math.min(p.yellow, num(g.cfg.yellowOut, 2)), max: num(g.cfg.yellowOut, 2), label: 'イエロー', cls: 'yellow' },
       redCard: p.red,
       info: [`正解 ${p.correct}`, `誤答 ${p.wrongs}`],
-      badges: g.sd && g.sd.ids.includes(p.id) ? [{ text: 'サドンデス', cls: 'sd' }] : [],
+      badges: p.finished ? [{ text: '完走', cls: 'fin' }] : g.sd && g.sd.ids.includes(p.id) ? [{ text: 'サドンデス', cls: 'sd' }]
+        : p.starSet && p.status === 'active' ? [{ text: 'スター獲得', cls: 'star' }] : [],
+      starred: p.starSet && p.status === 'active',   // 名前だけ薄くし、点数と「スター獲得」の帯・★はそのまま見せる
     }),
     header(g) {
       if (g.over && g.players.some(p => p.status === 'win')) return '試合終了';
-      if (g.over) return '試合終了（優勝はプレーオフ）';
+      if (g.over) return '優勝決定サドンデス';
       const per = num(g.cfg.perSet, 50);
       if (g.sd) return `第${g.set + 1}セット 最下位決定サドンデス　第${g.sd.q + 1}問 / ${num(g.cfg.sdQ, 3)}問`;
-      // レッドカード問題かどうかは表示画面には出さない（管理画面のボタンで分かる）
+      // レッドカード問題かどうかは、どの画面にも出さない（セット終了時に発表する）
       return `${this.isFinal(g) ? '最終セット' : `第${g.set + 1}セット`}　第${Math.min(g.q, per)}問 / ${per}問`;
     },
   };
@@ -954,6 +1013,14 @@
             if (g.qaDefer) { g.qaLast = { from: g.qaSetFrom, to: g.qaIdx }; g.qaSetFrom = g.qaIdx; g.qaRev = -1; }
           }
           break;
+        case 'goto': {   // やるセットを手動で選ぶ（set は0から）。途中のセットは判定せずに離れる
+          if (!rule.selectSet || !rule.canSelectSet(g)) return;
+          if (!Number.isInteger(e.set) || e.set < 0 || e.set >= rule.setCount(g) || (e.set === g.set && !g.over)) return;
+          if (g.qaDefer && g.running) { g.qaLast = { from: g.qaSetFrom, to: g.qaIdx }; g.qaSetFrom = g.qaIdx; }
+          rule.selectSet(g);
+          g.set = e.set; g.q = 1; g.locked.clear(); g.msg = ''; g.qaHeld = ''; g.qaRev = -1;
+          break;
+        }
         case 'adj': {
           if (!p || !rule.adjust.some(a => a[0] === e.f)) return;
           p[e.f] = num(p[e.f], 0) + num(e.d, 0);
@@ -986,7 +1053,7 @@
       p.view = rule.view(g, p);
       p.canAnswer = canAnswer(p);
       // プレーオフの対象者には印をつける
-      if (g.poActive && poState(g, g.poActive).cand.includes(p)) p.view.badges = [...(p.view.badges || []), { text: 'プレーオフ', cls: 'chain' }];
+      if (g.poActive && poState(g, g.poActive).cand.includes(p)) p.view.badges = [...(p.view.badges || []).filter(b => b.cls !== 'fin'), { text: poWord(g), cls: 'chain' }];   // 「完走」の帯は決着してから出す
     });
     g.title = rule.title(cfg);
     g.header = g.qaPending && g.qaHeld ? g.qaHeld : headerNow();
