@@ -112,6 +112,7 @@
     .p-sub .tag.st-lose { background: #6b7280; color: #fff; }
     .p-sub .tag.sd { background: #f97316; color: #fff; }
     .p-sub .tag.reach { background: #e11d48; color: #fff; }
+    .p-sub .tag.fin { background: #16a34a; color: #fff; }
     .ox { flex-shrink: 0; width: 3.1em; height: 3.1em; font-size: 1.35rem; font-weight: 800; border-radius: 50%; padding: 0; }
     .ox.o { color: #dc2626; border-color: #fca5a5; }
     .ox.x { color: #2563eb; border-color: #93c5fd; }
@@ -187,6 +188,7 @@
     .d-badge.out { background: #64748b; color: #fff; }
     .d-badge.sd { background: #f97316; color: #fff; }
     .d-badge.reach { background: #e11d48; color: #fff; }
+    .d-badge.fin { background: #16a34a; color: #fff; font-size: min(7cqh, 24cqw); }   /* 完走は遠くからでも読めるよう大きめに */
     .d-scoreplate { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
       background: #0d1220; border: max(2px, .5cqw) solid #2a3350; border-radius: 3cqw; }
     .d-score { font-size: min(16cqh, 52cqw); font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fde047; }
@@ -254,6 +256,7 @@
     #displayView.yume .d-badge.out { background: linear-gradient(90deg, #cbd5e1, #a5b4fc); color: #334155; }
     #displayView.yume .d-badge.sd { background: linear-gradient(90deg, #fdba74, #f9a8d4); color: #7c2d12; }
     #displayView.yume .d-badge.reach { background: linear-gradient(90deg, #f472b6, #c084fc); color: #fff; box-shadow: 0 0 2cqw #f472b6; }
+    #displayView.yume .d-badge.fin { background: linear-gradient(90deg, #a7f3d0, #bae6fd); color: #065f46; }
 
     /* 得点プレート：ぷっくりしたシャボン玉のハート */
     /* ハートは列の幅より少し大きくして、得点を読みやすくする */
@@ -347,6 +350,7 @@
     #displayView.cyber .d-badge.out { background: #334155; color: #94a3b8; }
     #displayView.cyber .d-badge.sd { background: #fb923c; }
     #displayView.cyber .d-badge.reach { background: #f0abfc; color: #3b0764; }
+    #displayView.cyber .d-badge.fin { background: #4ade80; color: #02131f; }
 
     /* 得点プレート：シアンのホログラム。四隅のブラケットと分割された円形メーター */
     #displayView.cyber .d-scoreplate { position: relative; flex: 0 0 30cqh; border: max(1px, .5cqw) solid rgba(103,232,249,.9); border-radius: 0;
@@ -566,6 +570,7 @@
     #displayView.steam .d-badge.out { background: #4A4D50; color: var(--muted); }
     #displayView.steam .d-badge.sd { background: #b87333; color: #F2F2F2; }
     #displayView.steam .d-badge.reach { background: var(--accent); color: #F2F2F2; animation: reachPulse 1.4s ease-in-out infinite; }
+    #displayView.steam .d-badge.fin { background: #d4af37; color: #1E1E1E; }
     @keyframes reachPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
     /* 得点：黒鉄の凹んだ格納部に、スポーク付きの真鍮の歯車と、噛み合う二つの小歯車 */
@@ -723,6 +728,7 @@
     body.dark .p-sub .tag.st-win { background: #e11d48; color: #fff; }
     body.dark .p-sub .tag.st-lose { background: #4b5563; color: #fff; }
     body.dark .p-sub .tag.sd { background: #c2410c; color: #fff; }
+    body.dark .p-sub .tag.fin { background: #15803d; color: #fff; }
     body.dark #exitDisplayBtn { background: #fff; color: #111; }
     @media (max-width: 480px) {
       .ox { width: 2.5em; height: 2.5em; font-size: 1.1rem; }
@@ -1216,7 +1222,7 @@
         if (rule.redCard && !g.over) {
           const list = g.redQs.length ? g.redQs.map(n => `${n}`).join('・') + '問目' : 'なし';
           const now = rule.isRed(g) ? '<b class="red-now">この問題はレッドカード問題</b>' : '';
-          $('redBox').innerHTML = !g.setStarted
+          $('redBox').innerHTML = rule.isFinal(g) ? '<b class="red-now">最終セットは全問レッドカード問題</b>' : !g.setStarted
             ? `<b>レッドカード問題</b> <input type="number" id="redCount" data-fkey="redCount" min="0" max="${esc(g.cfg.perSet)}" value="${esc(redCountDraft ?? g.cfg.redCount)}" /> 問
                <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
             : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
