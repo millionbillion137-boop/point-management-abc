@@ -192,7 +192,7 @@
     .d-badge.sd { background: #facc15; color: #14213d; }
     .d-badge.reach { background: #facc15; color: #14213d; }
     .d-badge.star { font-size: min(6cqh, 17cqw); }
-    .d-badge.fin { background: #1e3a8a; color: #fde047; font-size: min(7cqh, 24cqw); }   /* 完走は遠くからでも読めるよう大きめに */
+    .d-badge.fin { background: #151d33; color: #f3e3a0; font-size: min(7cqh, 24cqw); }   /* 完走は遠くからでも読めるよう大きめに */
     .d-scoreplate { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
       background: #0d1220; border: max(2px, .5cqw) solid #2a3350; border-radius: 3cqw; }
     .d-score { font-size: min(16cqh, 52cqw); font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fde047; }
@@ -211,8 +211,8 @@
     .d-col.frozen .d-plate { background: linear-gradient(#1e4f86, #12315a); border-color: #60a5fa; }
     .d-col.dim .d-plate, .d-col.dim .d-scoreplate { opacity: .5; }
     .d-col.starred .d-namebox { opacity: .4; }
-    /* シンプルの勝ち抜け・優勝：黄色のプレートにネイビーの名前 */
-    .d-col.win .d-plate { background: #facc15; border-color: #fef08a; }
+    /* シンプルの勝ち抜け・優勝：淡い黄色のプレートにネイビーの名前 */
+    .d-col.win .d-plate { background: #ecd98f; border-color: #f7ecc0; }
     #displayView:not(.yume):not(.cyber):not(.steam) .d-col.win .d-name { color: #14213d; }
     #displayView:not(.yume):not(.cyber):not(.steam) .d-col.win .d-aff { color: #2a3a63; }
     .d-col.lose .d-plate { background: #2a2d33; border-color: #3a3e46; }
@@ -359,9 +359,9 @@
     #displayView.cyber .d-badge.rest { background: #60a5fa; }
     #displayView.cyber .d-badge.out { background: #334155; color: #94a3b8; }
     #displayView.cyber .d-badge.sd { background: #7dd3fc; }
-    #displayView.cyber .d-badge.reach { background: #e0f2fe; color: #1e3a8a; }
+    #displayView.cyber .d-badge.reach { background: #cffafe; color: #02131f; }
     #displayView.cyber .d-badge.star { background: #facc15; letter-spacing: 0; }
-    #displayView.cyber .d-badge.fin { background: #1d4ed8; color: #fff; }
+    #displayView.cyber .d-badge.fin { background: #0b5570; color: #ecfeff; }
 
     /* 得点プレート：シアンのホログラム。四隅のブラケットと分割された円形メーター */
     #displayView.cyber .d-scoreplate { position: relative; flex: 0 0 30cqh; border: max(1px, .5cqw) solid rgba(103,232,249,.9); border-radius: 0;
@@ -394,12 +394,12 @@
     #displayView.cyber .d-col.chain { filter: drop-shadow(0 0 1.4cqw #fde047); }
     #displayView.cyber .d-col.chain .d-plate { background: linear-gradient(180deg, #fef08a, #facc15); }
     #displayView.cyber .d-col.frozen .d-plate { background: linear-gradient(180deg, #bfdbfe, #60a5fa); }
-    #displayView.cyber .d-col.win { filter: drop-shadow(0 0 1.6cqw #3b82f6); }
-    #displayView.cyber .d-col.win .d-plate { background: linear-gradient(180deg, #eff6ff, #93c5fd); }
-    #displayView.cyber .d-col.win .d-plate::after { background: linear-gradient(180deg, #2563eb, #1e40af); }
-    #displayView.cyber .d-col.win .d-aff { color: #dbeafe; }
-    #displayView.cyber .d-col.win .d-badge.fin { background: #dbeafe; color: #1e3a8a; }
-    #displayView.cyber .d-col.win .d-scoreplate { border-color: #bfdbfe; background: linear-gradient(180deg, #2563eb, #1e3a8a); }
+    #displayView.cyber .d-col.win { filter: drop-shadow(0 0 1.6cqw #22d3ee); }
+    #displayView.cyber .d-col.win .d-plate { background: linear-gradient(180deg, #cffafe, #67e8f9); }
+    #displayView.cyber .d-col.win .d-plate::after { background: linear-gradient(180deg, #0c5673, #07304a); }
+    #displayView.cyber .d-col.win .d-aff { color: #a5f3fc; }
+    #displayView.cyber .d-col.win .d-badge.fin { background: #67e8f9; color: #02131f; }
+    #displayView.cyber .d-col.win .d-scoreplate { border-color: #a5f3fc; background: linear-gradient(180deg, #0f6c8a, #083f59); }
     #displayView.cyber .d-col.lose { filter: none; }
     #displayView.cyber .d-col.lose .d-plate { background: #334155; }
     #displayView.cyber .d-col.lose .d-name, #displayView.cyber .d-col.lose .d-aff { color: #64748b; }
@@ -417,7 +417,7 @@
     #displayView.cyber .d-team-score { font-family: "Orbitron", system-ui, sans-serif; color: #67e8f9; }
     #displayView.cyber .d-team-formula { color: #7dd3fc; font-family: "Orbitron", system-ui, sans-serif; }
     #displayView.cyber .d-team-res { background: #334155; border-radius: 0; }
-    #displayView.cyber .d-team.win .d-team-res { background: #2563eb; color: #fff; }
+    #displayView.cyber .d-team.win .d-team-res { background: #67e8f9; color: #02131f; }
     /* ================= 表示画面：スチームパンクデザイン ================= */
     #displayView.steam { padding: 0; color: #F2F2F2; background: #1E1E1E;
       font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
@@ -585,7 +585,9 @@
     #displayView.steam .d-badge.sd { background: #b87333; color: #F2F2F2; }
     #displayView.steam .d-badge.reach { background: var(--accent); color: #F2F2F2; animation: reachPulse 1.4s ease-in-out infinite; }
     #displayView.steam .d-badge.star { background: #2a2724; color: #ffd75e; letter-spacing: 0; }
-    #displayView.steam .d-badge.fin { background: #d4af37; color: #1E1E1E; }
+    /* 完走：真鍮のプレートに彫り込んだ黒い刻印（上のふちに影、下のふちに光） */
+    #displayView.steam .d-badge.fin { padding: 0 0 .3em; background: none; color: #14100a; font-weight: 900; -webkit-text-stroke: .035em #14100a;
+      text-shadow: 0 .05em 0 rgba(255,238,185,.85), 0 -.03em .02em rgba(0,0,0,.55); }
     @keyframes reachPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
     /* 得点：黒鉄の凹んだ格納部に、スポーク付きの真鍮の歯車と、噛み合う二つの小歯車 */
