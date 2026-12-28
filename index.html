@@ -748,6 +748,12 @@
     #displayView.steam[data-rule="swedish"] .d-scoreplate { --post: calc(min(3.6cqh, 13cqw) * 1.15 + min(6.8cqh, 24cqw) + 1.4cqw + .5cqh); }
     #displayView.steam .d-marks.yellow span { width: min(5cqh, 18cqw); height: min(7.5cqh, 27cqw); }
     #displayView.steam .d-scoreplate.bigcards .d-marks.yellow span { width: min(6.3cqh, 21.3cqw); height: min(9.5cqh, 32cqw); }
+    /* LOSE の文字の大きさ。カードを出すときも遠くから読めるようにする */
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-score.losetxt { font-size: min(11cqh, 35cqw); }
+    #displayView:not(.yume):not(.cyber):not(.steam) .d-scoreplate.bigcards .d-score.losetxt { font-size: min(8cqh, 27cqw); }
+    #displayView.yume .d-col .d-score.losetxt { font-size: min(8.4cqh, 31cqw); }
+    #displayView.yume .d-col .d-scoreplate.bigcards .d-score.losetxt { font-size: min(7cqh, 26cqw); }
+    #displayView.steam .d-score.losetxt { visibility: hidden; }   /* 下りてきた扉に LOSE と出るので、歯車には出さない */
     /* 管理画面へ戻るボタン：どのデザインでも一番手前に。ふだんは控えめに、マウスが近づくと濃くなる */
     #exitDisplayBtn { position: fixed; right: 1.2vw; bottom: 1.2vh; z-index: 100; opacity: .45; transition: opacity .25s, transform .25s;
       background: #fff; color: #111; border: 2px solid #111; border-radius: 999px; padding: .5em 1.2em; font-weight: 800; font-size: max(14px, 1.6vh);
