@@ -49,6 +49,7 @@
     .cfg-grid .sets-table input { width: 4.2em; text-align: center; }
     .progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .progress .now { font-size: 1.15rem; font-weight: 700; margin-right: auto; }
+    .set-pick { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .msg { color: #b45309; font-weight: 600; margin-top: 6px; }
     /* 問題CSV：読み込みボタン・読み上げる問題・「次の問題へ」 */
     .qa-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
@@ -777,6 +778,7 @@
     <div class="panel">
       <div class="progress">
         <span class="now" id="nowLabel"></span>
+        <label id="setPick" class="set-pick" style="display:none">やるセット <select id="setSelect"></select></label>
         <button id="thruBtn">スルー</button>
         <button id="startBtn" style="display:none"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> セット開始</button>
         <button id="setBtn" style="display:none">セット終了</button>
@@ -1231,6 +1233,16 @@
             ? `<b>レッドカード問題</b> <input type="number" id="redCount" data-fkey="redCount" min="0" max="${esc(g.cfg.perSet)}" value="${esc(redCountDraft ?? g.cfg.redCount)}" /> 問
                <button id="redDrawBtn">抽選</button> <span class="muted">${g.redQs.length ? `抽選済み：${list}` : 'このセットはまだ抽選していません'}</span> ${now}`
             : `<b>レッドカード問題</b> <span class="muted">${list}</span> ${now}`;
+        }
+        // やるセットの手動選択。選択肢は変わったときだけ作り直す（開いている途中で閉じないように）
+        $('setPick').style.display = rule.hasSets ? '' : 'none';
+        if (rule.hasSets) {
+          const n = rule.setCount(g), sel = $('setSelect');
+          const opts = (g.over ? '<option value="">終了</option>' : '') + Array.from({ length: n }, (_, i) =>
+            `<option value="${i}">${g.ruleKey === 'endurance' && i === n - 1 ? `第${n}セット（最終）` : `第${i + 1}セット`}</option>`).join('');
+          if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
+          sel.value = g.over ? '' : String(g.set);
+          sel.disabled = !rule.canSelectSet(g);
         }
         $('setBtn').disabled = g.over || !!g.sd || !!g.poActive;   // サドンデス中・プレーオフ中はセット終了を押せない
         const timeRace = g.ruleKey === 'ninehundred';
@@ -1795,6 +1807,17 @@
       state.timer.endsAt = null; state.timer.leftMs = null;
       addEvent({ t: 'set' });
     };
+    // やるセットを選ぶ（飛ばす・戻る）。途中のセットは判定せずに離れるので確認する
+    $('setSelect').addEventListener('change', e => {
+      const v = e.target.value, rule = game.rule;
+      if (v === '') return;
+      const keep = { ninehundred: 'ここまでの点数は残り、勝ち抜け・失格の判定はしません。',
+        triple7: 'このセットの正解・誤答は消えます（獲得したセットは残ります）。',
+        endurance: 'このセットの点数と抽選は消え、スター・イエローカードの判定はしません（獲得済みのスターとカードは残ります）。' }[game.ruleKey];
+      if (rule.setBusy(game) && !confirm(`第${game.set + 1}セットの途中です。第${Number(v) + 1}セットに移りますか？\n${keep}`)) { render(); return; }
+      state.timer.endsAt = null; state.timer.leftMs = null;
+      addEvent({ t: 'goto', set: Number(v) });
+    });
     $('timeUpBtn').onclick = () => {
       if (!confirm('ここで終了して、残りの勝ち抜けを判定基準で決めますか？')) return;
       state.timer.leftMs = 0; state.timer.endsAt = null;

@@ -401,6 +401,7 @@
     usesAdv: true,
     adjust: [['pts', 'ポイント']],
     init: (p) => { p.pts = p.adv; p.wrongs = 0; },
+    setup(g) { g.setsDone = []; },   // 終えたセット
     setCount: g => (Array.isArray(g.cfg.sets) && g.cfg.sets.length) || 3,
     correct(g, p) { p.pts += num(nhSet(g).o, 1); },
     wrong(g, p) { p.pts -= Math.abs(num(nhSet(g).x, 1)); p.wrongs++; },
@@ -432,9 +433,15 @@
       const rest = list.filter(p => p.status === 'active').reverse();   // 下位から
       pick(rest, Math.min(num(s.lose, 2), rest.length), '失格', p => lose(g, p));
       g.msg = notes.join(' / ');
-      g.set++;
-      if (g.set >= this.setCount(g)) g.over = true;
+      // 次は、これより後のまだやっていないセットへ。なければ終了（セットを手動で選ぶと順番どおりとは限らない）
+      g.setsDone.push(g.set);
+      do g.set++; while (g.setsDone.includes(g.set));
+      if (g.set >= this.setCount(g)) { g.set = this.setCount(g); g.over = true; }
     },
+    // セットの手動選択：点数はそのまま。全セット終了後も、残っている人がいれば選び直して続けられる
+    canSelectSet: g => !g.poActive && active(g).length > 0,
+    setBusy: g => g.running,
+    selectSet(g) { g.running = false; g.over = false; g.playoff = []; },
     compare: (a, b) => b.pts - a.pts || bySeed(a, b),
     view: (g, p) => ({ main: p.pts }),
     header(g) {
@@ -484,6 +491,14 @@
     endSet(g) {
       if (g.over) return;
       g.set++;
+      this.selectSet(g);
+    },
+    // 優勝が決まるまでに最大でかかるセット数（獲得者なしのセットで超えたら、今のセットまで）
+    setCount: g => Math.max(g.set + 1, g.players.length * (num(g.cfg.setsToWin, 3) - 1) + 1),
+    // セットの手動選択：獲得セット数はそのまま、セット内の正解・誤答は最初から
+    canSelectSet: g => !g.over,
+    setBusy: g => !g.setDone && g.players.some(p => p.correct || p.wrongs),
+    selectSet(g) {
       g.setDone = false;
       g.msg = '';
       g.players.forEach(p => { p.correct = 0; p.wrongs = 0; p.setOut = false; });
@@ -756,12 +771,19 @@
     nextSet(g, notes) {
       g.msg = `第${g.set + 1}セット終了　` + notes.join('　');
       g.set++;
+      this.selectSet(g);
+      this.checkLast(g);
+    },
+    setCount: g => num(g.cfg.sets, 10),
+    // セットの手動選択：スター・カードはそのまま、点数・問題番号・レッドカード問題の抽選は最初から
+    canSelectSet: g => !g.over && !g.sd,
+    setBusy: g => g.setStarted || g.redQs.length > 0,
+    selectSet(g) {
       g.q = 1;
       g.redQs = [];
       g.setStarted = false;
       g.setPlayers = active(g).length;
       g.players.forEach(p => { p.pts = 0; p.starSet = false; });
-      this.checkLast(g);
     },
     compare: (a, b) => b.pts - a.pts || b.stars - a.stars || bySeed(a, b),
     view: (g, p) => ({
@@ -981,6 +1003,14 @@
             if (g.qaDefer) { g.qaLast = { from: g.qaSetFrom, to: g.qaIdx }; g.qaSetFrom = g.qaIdx; g.qaRev = -1; }
           }
           break;
+        case 'goto': {   // やるセットを手動で選ぶ（set は0から）。途中のセットは判定せずに離れる
+          if (!rule.selectSet || !rule.canSelectSet(g)) return;
+          if (!Number.isInteger(e.set) || e.set < 0 || e.set >= rule.setCount(g) || (e.set === g.set && !g.over)) return;
+          if (g.qaDefer && g.running) { g.qaLast = { from: g.qaSetFrom, to: g.qaIdx }; g.qaSetFrom = g.qaIdx; }
+          rule.selectSet(g);
+          g.set = e.set; g.q = 1; g.locked.clear(); g.msg = ''; g.qaHeld = ''; g.qaRev = -1;
+          break;
+        }
         case 'adj': {
           if (!p || !rule.adjust.some(a => a[0] === e.f)) return;
           p[e.f] = num(p[e.f], 0) + num(e.d, 0);
